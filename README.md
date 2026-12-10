@@ -10,7 +10,7 @@ Based on [fast01/markedit-preview-theme-pack](https://github.com/fast01/markedit
 
 - **Folding controls**: **Extensions > Folding Levels**, with **Fold All / Unfold All / Fold to H1–H6**, available in both preview and source mode. In preview, the disclosure triangle to the left of a heading or nested list is hidden until you hover the row; click it to fold. In source mode it uses MarkEdit's own triangles, and the menu checkmarks follow manual folds. The install script also registers the menu as a toolbar button you can drag in. Switching from source to preview keeps your place near the current cursor / visible line instead of jumping back to the top.
 
-- **Themed HTML / PDF export**: **Extensions > Preview Theme > Export Current Theme as HTML…** saves a single self-contained HTML file with the current theme's CSS embedded and its web fonts linked. Open it in Chrome / Edge / Safari, then `Cmd+P` → Save as PDF for a PDF that matches the preview. Dark themes print as dark text on a white page. MarkEdit's built-in PDF export does not read preview themes.
+- **Themed HTML / PDF export**: **Extensions > Preview Theme > Export Current Theme as HTML…** saves a single self-contained HTML file with the current theme's CSS embedded and its web fonts linked. **Export / Print Current Theme as PDF…** opens the same themed page in your default browser with the print dialog already open: choose **Save as PDF**. Dark themes print as dark text on a white page. MarkEdit's built-in PDF export does not read preview themes.
 
 - **Sticky table headers**: long tables keep their header row pinned while scrolling (`stickyTableHeader` can be turned off in `settings.json`). This is behavior rather than coloring, and its rules use GitHub's own variables, so it still applies under the "no theme" option and alongside other installed themes. The trade-off: wide tables no longer scroll horizontally inside the table — the page scrolls instead.
 
@@ -87,9 +87,11 @@ Copying the file manually installs only the plugin — it does not register the 
 
 ## Themed HTML / PDF export
 
-Entry point: **Extensions > Preview Theme > Export Current Theme as HTML…**
+Entry points: **Extensions > Preview Theme > Export Current Theme as HTML…** and **Export / Print Current Theme as PDF…**
 
-It writes the current theme's CSS, the rendered Markdown, local images (inlined as base64), a link to the theme's web fonts, and print styles into a standalone `.html` file. Open it with Chrome / Edge / Safari, then `Cmd+P` → Save as PDF to get a PDF matching the preview.
+The HTML export writes the current theme's CSS, the rendered Markdown, local images (inlined as base64), a link to the theme's web fonts, and print styles into a standalone `.html` file.
+
+The PDF export builds the same page, saves it to MarkEdit's temporary folder and opens it in your default browser. Once the fonts and mermaid diagrams have loaded, the browser's print dialog opens by itself; choose **Save as PDF**. MarkEdit's extension API cannot turn HTML into a PDF directly, so the browser does that step. If the page cannot be opened automatically, it is shown in Finder instead.
 
 - Print styles are A4: code blocks wrap automatically, tables and images try to avoid page breaks.
 - Dark themes print as dark text on a white page, like markdown.style's dark themes.

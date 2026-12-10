@@ -49,7 +49,7 @@
  *   settings.editor.customToolbarItems[].menuName = "Folding Levels".
  *
  * Export
- *   Extensions > Preview Theme > Export Current Theme as HTML…
+ *   Extensions > Preview Theme > Export Current Theme as HTML… and Export / Print Current Theme as PDF…
  *   Saves a standalone HTML that embeds the active theme CSS, the preview
  *   HTML and (local) images as data URLs, and links the theme's web fonts.
  *   The file includes print CSS, so opening it in a browser and choosing
@@ -77,7 +77,7 @@
  * here. Do not hand-edit CSS in this file or in dist/.
  */
 
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 const SETTINGS_KEY = "extension.markeditThemePack";
 const STYLE_ID = "markedit-theme-pack-style";
 const FONTS_ID = "markedit-theme-pack-fonts";
@@ -349,6 +349,12 @@ function registerMenu() {
             void exportThemedHtml();
           },
         },
+        {
+          title: "Export / Print Current Theme as PDF…",
+          action: () => {
+            void exportThemedPdf();
+          },
+        },
       ],
     },
     {
@@ -396,8 +402,11 @@ function selectTheme(theme, options = {}) {
   }
 }
 
-async function exportThemedHtml() {
-  try {
+// Builds the standalone themed document shared by both exports.
+// options.autoPrint adds a script that opens the print dialog once fonts and
+// mermaid diagrams are ready, for the PDF flow.
+async function buildThemedHtml(options = {}) {
+  {
     const getHtml = window.MarkEditGetHtml;
     if (typeof getHtml !== "function") {
       throw new Error("MarkEdit-preview's MarkEditGetHtml was not found. Install and enable MarkEdit-preview first.");
@@ -451,21 +460,91 @@ async function exportThemedHtml() {
     style.textContent = CSS + "\n" + exportPageCss(background, tone);
     doc.body.appendChild(style);
 
-    const finalHtml = "<!doctype html>\n" + doc.documentElement.outerHTML;
-    const fileName = exportFileBaseName(info?.filePath)
-      + "-" + (currentTheme === NO_THEME ? "default" : currentTheme)
-      + ".html";
+    if (options.autoPrint) {
+      const script = doc.createElement("script");
+      script.textContent = AUTO_PRINT_SCRIPT;
+      doc.body.appendChild(script);
+    }
+
+    const baseName = exportFileBaseName(info?.filePath)
+      + "-" + (currentTheme === NO_THEME ? "default" : currentTheme);
+    return { html: "<!doctype html>\n" + doc.documentElement.outerHTML, baseName };
+  }
+}
+
+// Runs inside the exported page: waits for web fonts and for every mermaid
+// block to become an SVG (at most 8 seconds), then opens the print dialog.
+const AUTO_PRINT_SCRIPT = `
+(function () {
+  var started = Date.now();
+  function diagramsReady() {
+    var blocks = document.querySelectorAll(".mermaid");
+    for (var i = 0; i < blocks.length; i++) {
+      if (!blocks[i].querySelector("svg")) return false;
+    }
+    return true;
+  }
+  function attempt() {
+    if (diagramsReady() || Date.now() - started > 8000) {
+      setTimeout(function () { window.print(); }, 250);
+    } else {
+      setTimeout(attempt, 150);
+    }
+  }
+  window.addEventListener("load", function () {
+    var fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    fonts.then(attempt, attempt);
+  });
+})();
+`;
+
+async function exportThemedHtml() {
+  try {
+    const { html, baseName } = await buildThemedHtml();
+    const fileName = baseName + ".html";
 
     if (typeof MarkEdit.showSavePanel !== "function") {
-      await navigator.clipboard.writeText(finalHtml);
+      await navigator.clipboard.writeText(html);
       showAlert("HTML copied", "This MarkEdit version has no save panel, so the themed HTML was copied to the clipboard.");
       return;
     }
 
-    MarkEdit.showSavePanel({ fileName, string: finalHtml });
+    MarkEdit.showSavePanel({ fileName, string: html });
   } catch (error) {
     console.error("[MarkEdit Theme Pack] export HTML failed", error);
     showAlert("Export failed", error instanceof Error ? error.message : String(error));
+  }
+}
+
+// MarkEdit's extension API cannot render HTML to PDF (its print panel only
+// accepts finished PDF data), so the PDF export writes the themed page to the
+// temporary folder and opens it in the default browser, which shows its print
+// dialog with the theme applied. Choose "Save as PDF" there.
+async function exportThemedPdf() {
+  try {
+    if (typeof MarkEdit.createFile !== "function" || typeof MarkEdit.openFile !== "function") {
+      throw new Error("This MarkEdit version cannot open files from extensions. Use Export Current Theme as HTML… and print it from a browser instead.");
+    }
+
+    const { html, baseName } = await buildThemedHtml({ autoPrint: true });
+    const folder = MarkEdit.getDirectoryPath("temporary").replace(/\/+$/, "");
+    const path = folder + "/" + baseName + "-print.html";
+
+    const created = await MarkEdit.createFile({ path, string: html, overwrites: true });
+    if (!created) {
+      throw new Error("Could not write the print page to " + path + ".");
+    }
+
+    const opened = await MarkEdit.openFile(path);
+    if (!opened) {
+      if (typeof MarkEdit.revealFile === "function") {
+        await MarkEdit.revealFile(path);
+      }
+      throw new Error("Could not open the print page automatically. It is shown in Finder: open it in a browser, then choose Print > Save as PDF.");
+    }
+  } catch (error) {
+    console.error("[MarkEdit Theme Pack] export PDF failed", error);
+    showAlert("PDF export failed", error instanceof Error ? error.message : String(error));
   }
 }
 
