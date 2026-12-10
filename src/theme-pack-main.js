@@ -1,85 +1,87 @@
 /**
  * MarkEdit Preview Theme Pack
  *
- * One plugin for five preview themes:
- *   ITS · Maple Light · Maple Dark · Obsidianite · Obsidianite Brackets
+ * One plugin, twenty-one preview themes:
+ *   Twenty after the markdown.style collection (Atlas, Meridian, Signal,
+ *   Handbook, Mono, Repo, Folio, Journal, Paper, Scholar, Linen, Minimal,
+ *   Slate, Editorial, Pop, Swiss, Carbon, Ember, Nocturne, Terminal) and
+ *   Markdown CSS, after simonlc/Markdown-CSS.
  *
  * Selection
- *   Extensions (扩展功能) > Preview Theme > pick a theme.
- *   The first entry, 默认（不套用）, removes every pack attribute so the
+ *   Extensions > Preview Theme > pick a theme.
+ *   The first entry, "Default (no theme)", removes every pack attribute so the
  *   preview is styled only by MarkEdit-preview's GitHub base and by any other
  *   installed theme extension; folding keeps working in that mode.
  *   The choice is remembered in Documents/.markedit-theme-pack.json.
  *   settings.json can set the initial theme when that state file is absent:
  *
  *     "extension.markeditThemePack": {
- *       "theme": "its",
- *       "autoFold": true,
- *       "autoFoldLevel": 3,
+ *       "theme": "slate",
  *       "listFolding": true,
  *       "stickyTableHeader": true,
+ *       "loadWebFonts": true,
  *       "debug": false
  *     }
  *
- *   autoFold/autoFoldLevel apply to the ITS theme only (matching the original
- *   ITS plugin). List folding applies to every theme.
+ * Web fonts
+ *   Most themes name a Google Fonts family. Only the active theme's fonts are
+ *   requested, through one <link> element. Set "loadWebFonts": false to stay
+ *   offline; every theme then falls back to a local font stack.
  *
  * Sticky table headers
  *   Long tables keep their header row while the preview scrolls. This is
  *   behavior, not theming: it is keyed on its own attribute
  *   [data-theme-pack-table-sticky] and takes its colors from MarkEdit-preview's
- *   GitHub variables, so it also works in 默认（不套用） mode and under other
- *   themes. Set "stickyTableHeader": false in settings.json to switch it off
- *   (restart MarkEdit afterwards).
+ *   GitHub variables, so it also works in "Default (no theme)" mode and under
+ *   other themes. Set "stickyTableHeader": false in settings.json to switch it
+ *   off (restart MarkEdit afterwards).
  *
- * Fold Levels
- *   Extensions > 折叠层级: 全部折叠 / 全部打开 / 折叠到 H1..H6.
+ * Folding Levels
+ *   Extensions > Folding Levels: Fold All / Unfold All / Fold to H1..H6.
  *   Works in preview and in Markdown source mode. In source mode it drives
  *   CodeMirror's own fold state, so the gutter triangles and the menu stay in
- *   sync. "全部折叠" folds every heading level as nested folds, so unfolding
- *   one level reveals the next level still collapsed. "折叠到 Hx" does the
+ *   sync. "Fold All" folds every heading level as nested folds, so unfolding
+ *   one level reveals the next level still collapsed. "Fold to Hx" does the
  *   same for Hx and deeper; H1..H(x-1) keep their content expanded, and the
  *   Hx heading row itself stays visible. Level options are disabled when the
  *   document has no headings at that level or deeper.
- *   Non-ITS themes keep their preview heading triangles hidden.
  *   The installer registers a pinnable toolbar menu item via
- *   settings.editor.customToolbarItems[].menuName = "折叠层级".
+ *   settings.editor.customToolbarItems[].menuName = "Folding Levels".
  *
  * Export
- *   Extensions > Preview Theme > 导出当前主题 HTML…
+ *   Extensions > Preview Theme > Export Current Theme as HTML…
  *   Saves a standalone HTML that embeds the active theme CSS, the preview
- *   HTML and (local) images as data URLs. The file includes print CSS, so
- *   opening it in a browser and choosing Print / Save as PDF produces a
- *   themed PDF. MarkEdit's own PDF exports do not read the preview theme.
+ *   HTML and (local) images as data URLs, and links the theme's web fonts.
+ *   The file includes print CSS, so opening it in a browser and choosing
+ *   Print / Save as PDF produces a themed PDF (dark themes print as dark text
+ *   on white). MarkEdit's own PDF exports do not read the preview theme.
  *   The export freezes the tone you are looking at, so the file keeps its
  *   colors whatever appearance the reader's system uses.
  *
  * Tone
- *   Each theme declares a tone: "light", "dark", or "auto" (ITS, which follows
- *   the system appearance). The resolved value is written to
- *   .markdown-body[data-theme-pack-tone], and the derived palettes — fenced-code
- *   syntax tokens, mermaid diagrams, the ITS palette itself — read CSS custom
+ *   Each theme declares a tone: "light" or "dark" ("auto", following the
+ *   system appearance, is supported for future themes). The resolved value is
+ *   written to .markdown-body[data-theme-pack-tone], and the derived palettes —
+ *   fenced-code syntax tokens and mermaid diagrams — read CSS custom
  *   properties keyed on it. Adding a theme therefore means adding a tone, not
- *   hand-picking token colors. Mermaid follows the same idea but needs one more
- *   bit: MarkEdit-preview initializes it from the OS appearance, so the plugin
- *   also sets [data-theme-pack-mermaid-paint] when the diagram palette and the
- *   theme disagree (or whenever the theme is dark).
+ *   hand-picking token colors. MarkEdit-preview initializes mermaid from the OS
+ *   appearance, so the plugin also sets [data-theme-pack-mermaid-paint]
+ *   whenever the theme is dark.
  *
  * Install / rebuild
  *   ./scripts/install-theme-pack.sh   (run from the project root)
- *   The installer builds this file, copies it into MarkEdit's scripts folder,
- *   enables the pack, and removes the standalone ITS plugin entry/file
- *   (backed up to /tmp). The project copy src/its/markedit-theme-its-preview.js
- *   is still the build-time source for the ITS CSS; keep it.
- *   Quit and relaunch MarkEdit afterwards.
+ *   The installer builds this file, copies it into MarkEdit's scripts folder
+ *   and enables the pack. Quit and relaunch MarkEdit afterwards.
  *
- * Theme CSS lives in src/theme-pack-themes.css; build-theme-pack.js inlines both
- * CSS sources here. Do not hand-edit CSS in this file or in dist/.
+ * Theme CSS lives in src/theme-pack-themes.css; build-theme-pack.js inlines it
+ * here. Do not hand-edit CSS in this file or in dist/.
  */
 
-const VERSION = "1.6.1";
+const VERSION = "2.0.0";
 const SETTINGS_KEY = "extension.markeditThemePack";
 const STYLE_ID = "markedit-theme-pack-style";
+const FONTS_ID = "markedit-theme-pack-fonts";
+const SURFACE_BG_VAR = "--theme-pack-surface-bg";
 const MARKER_CLASS = "theme-pack-decorated-marker";
 const THEME_ATTR = "data-preview-theme";
 const TONE_ATTR = "data-theme-pack-tone";
@@ -88,52 +90,87 @@ const STICKY_ATTR = "data-theme-pack-table-sticky";
 const STICKY_TOP_VAR = "--theme-pack-sticky-top";
 const SURFACE_ATTR = "data-theme-pack-surface";
 const STATE_FILE = ".markedit-theme-pack.json";
-const FOLD_MENU_TITLE = "折叠层级";
+const FOLD_MENU_TITLE = "Folding Levels";
+const GOOGLE_FONTS_URL = "https://fonts.googleapis.com/css2";
 
-// tone: how bright the theme itself is. "auto" follows the system appearance,
-// which is what ITS does; the resolved value is written to TONE_ATTR and every
-// derived palette (code tokens, mermaid) reads its colors from it, so a new
-// theme only needs a tone, not a hand-written token list.
+// tone: how bright the theme itself is. The resolved value is written to
+// TONE_ATTR and every derived palette (code tokens, mermaid) reads its colors
+// from it, so a new theme only needs a tone, not a hand-written token list.
+// bg: the theme's page color, used for the overscroll surface and exports.
+// fonts: Google Fonts css2 family specs, loaded only while the theme is active.
+// group: menu section; a separator is drawn between groups.
 // "none" is not a theme: it strips every pack attribute so MarkEdit-preview's
 // GitHub base — and any other installed theme extension — styles the preview.
 const THEMES = [
-  { id: "none", label: "默认（不套用）", tone: "auto" },
-  { id: "its", label: "ITS", tone: "auto" },
-  { id: "maple-light", label: "Maple Light", tone: "light" },
-  { id: "maple-dark", label: "Maple Dark", tone: "dark" },
-  { id: "obsidianite", label: "Obsidianite", tone: "dark" },
-  { id: "obsidianite-bracket", label: "Obsidianite Brackets", tone: "dark" },
+  { id: "none", label: "Default (no theme)", tone: "auto" },
+
+  { id: "atlas", label: "Atlas", group: "Reports", tone: "light", bg: "#ffffff",
+    fonts: ["Public+Sans:ital,wght@0,400;0,600;0,700;1,400"] },
+  { id: "meridian", label: "Meridian", group: "Reports", tone: "light", bg: "#fdfcfa",
+    fonts: ["Manrope:wght@400;600;700;800"] },
+  { id: "signal", label: "Signal", group: "Reports", tone: "light", bg: "#ffffff",
+    fonts: ["DM+Sans:ital,wght@0,400;0,500;0,700;1,400"] },
+
+  { id: "handbook", label: "Handbook", group: "Docs and code", tone: "light", bg: "#ffffff",
+    fonts: ["IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400", "IBM+Plex+Mono:wght@400;600"] },
+  { id: "mono", label: "Mono", group: "Docs and code", tone: "light", bg: "#fcfcfc",
+    fonts: ["IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400"] },
+  { id: "repo", label: "Repo", group: "Docs and code", tone: "light", bg: "#ffffff",
+    fonts: ["JetBrains+Mono:wght@400;700"] },
+
+  { id: "folio", label: "Folio", group: "Papers and books", tone: "light", bg: "#f7f3ec",
+    fonts: ["Fraunces:wght@400;600;700", "Libre+Baskerville:ital,wght@0,400;0,700;1,400"] },
+  { id: "journal", label: "Journal", group: "Papers and books", tone: "light", bg: "#fffdf9",
+    fonts: ["Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400"] },
+  { id: "paper", label: "Paper", group: "Papers and books", tone: "light", bg: "#fbf8f1",
+    fonts: ["Lora:ital,wght@0,400;0,600;0,700;1,400", "Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400"] },
+  { id: "scholar", label: "Scholar", group: "Papers and books", tone: "light", bg: "#fffdf8",
+    fonts: ["EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400"] },
+
+  { id: "linen", label: "Linen", group: "Quiet", tone: "light", bg: "#faf9f6",
+    fonts: ["Karla:ital,wght@0,400;0,600;0,700;1,400"] },
+  { id: "minimal", label: "Minimal", group: "Quiet", tone: "light", bg: "#ffffff",
+    fonts: ["Inter:wght@400;500;600;700"] },
+  { id: "slate", label: "Slate", group: "Quiet", tone: "light", bg: "#ffffff",
+    fonts: ["Inter:wght@400;500;600;700"] },
+
+  { id: "editorial", label: "Editorial", group: "Bold", tone: "light", bg: "#ffffff",
+    fonts: ["Playfair+Display:ital,wght@0,700;0,900;1,400;1,700", "Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400"] },
+  { id: "pop", label: "Pop", group: "Bold", tone: "light", bg: "#fffbea",
+    fonts: ["Space+Grotesk:wght@500;700", "Work+Sans:ital,wght@0,400;0,600;0,700;1,400"] },
+  { id: "swiss", label: "Swiss", group: "Bold", tone: "light", bg: "#ffffff",
+    fonts: ["Archivo:ital,wght@0,400;0,700;0,800;1,400"] },
+
+  { id: "carbon", label: "Carbon", group: "Dark", tone: "dark", bg: "#161618",
+    fonts: ["Inter:wght@400;500;600;700", "JetBrains+Mono:wght@400;700"] },
+  { id: "ember", label: "Ember", group: "Dark", tone: "dark", bg: "#1c1917",
+    fonts: ["Figtree:ital,wght@0,400;0,600;0,700;1,400"] },
+  { id: "nocturne", label: "Nocturne", group: "Dark", tone: "dark", bg: "#0f1a2b",
+    fonts: ["Newsreader:ital,wght@0,400;0,500;0,600;1,400"] },
+  { id: "terminal", label: "Terminal", group: "Dark", tone: "dark", bg: "#0b0f0c",
+    fonts: ["JetBrains+Mono:ital,wght@0,400;0,700;1,400"] },
+
+  { id: "markdown-css", label: "Markdown CSS", group: "Classic", tone: "light", bg: "#fefefe",
+    fonts: [] },
 ];
 const NO_THEME = "none";
-const THEME_IDS = new Set(THEMES.map((theme) => theme.id));
-const TONE_BY_THEME = new Map(THEMES.map((theme) => [theme.id, theme.tone]));
-const DEFAULT_THEME = "its";
-const THEME_BACKGROUNDS = {
-  its: { light: "#ffffff", dark: "#101418" },
-  "maple-light": { light: "#fbf8f3", dark: "#fbf8f3" },
-  "maple-dark": { light: "#0d0f11", dark: "#0d0f11" },
-  obsidianite: { light: "#100e17", dark: "#100e17" },
-  "obsidianite-bracket": { light: "#100e17", dark: "#100e17" },
-};
+const THEME_BY_ID = new Map(THEMES.map((theme) => [theme.id, theme]));
+const THEME_IDS = new Set(THEME_BY_ID.keys());
+const DEFAULT_THEME = "slate";
 
 const DEFAULTS = {
   theme: DEFAULT_THEME,
-  autoFold: true,
-  autoFoldLevel: 3,
   listFolding: true,
   stickyTableHeader: true,
+  loadWebFonts: true,
   debug: false,
 };
 
 const settings = readSettings();
 settings.theme = normalizeTheme(settings.theme);
-settings.autoFold = settings.autoFold !== false;
-const configuredFoldLevel = Number(settings.autoFoldLevel);
-settings.autoFoldLevel = Number.isFinite(configuredFoldLevel) && configuredFoldLevel > 0
-  ? configuredFoldLevel
-  : DEFAULTS.autoFoldLevel;
 settings.listFolding = settings.listFolding !== false;
 settings.stickyTableHeader = settings.stickyTableHeader !== false;
+settings.loadWebFonts = settings.loadWebFonts !== false;
 settings.debug = settings.debug === true;
 
 let currentTheme = settings.theme;
@@ -144,7 +181,6 @@ let bodyObserver = null;
 let decorateTimer = null;
 let decorating = false;
 let decorateSerial = 0;
-let currentBranch = null;
 let persistTimer = null;
 let persistChain = Promise.resolve();
 let paneVisible = null;
@@ -180,6 +216,7 @@ try {
 }
 
 injectStyle();
+syncFonts();
 registerMenu();
 watchSystemTone();
 loadPersistedTheme();
@@ -188,7 +225,6 @@ if (typeof MarkEdit.onEditorReady === "function") {
   MarkEdit.onEditorReady(() => {
     headingState.clear();
     listState.clear();
-    clearBranch();
     setupPane();
   });
 }
@@ -210,7 +246,8 @@ function normalizeTheme(value) {
 }
 
 function toneOf(theme) {
-  return TONE_BY_THEME.get(theme) || "light";
+  const entry = THEME_BY_ID.get(theme);
+  return entry ? entry.tone : "light";
 }
 
 function systemIsDark() {
@@ -241,12 +278,58 @@ function shouldPaintMermaid(tone) {
   return tone === "dark";
 }
 
+// Google Fonts css2 URL for a theme, or null when it needs no web fonts.
+function fontsUrl(theme) {
+  const entry = THEME_BY_ID.get(theme);
+  if (!entry || !Array.isArray(entry.fonts) || entry.fonts.length === 0) {
+    return null;
+  }
+  const families = [...new Set(entry.fonts)].map((family) => "family=" + family);
+  return GOOGLE_FONTS_URL + "?" + families.join("&") + "&display=swap";
+}
+
+// One <link> for the active theme only. Fonts that fail to load (offline)
+// simply fall back to the local stack each theme lists after its web font.
+function syncFonts() {
+  const href = settings.loadWebFonts ? fontsUrl(currentTheme) : null;
+  let link = document.getElementById(FONTS_ID);
+  if (href === null) {
+    if (link !== null) {
+      link.remove();
+    }
+    return;
+  }
+  if (link === null) {
+    link = document.createElement("link");
+    link.id = FONTS_ID;
+    link.rel = "stylesheet";
+    document.head.appendChild(link);
+  }
+  if (link.getAttribute("href") !== href) {
+    link.setAttribute("href", href);
+  }
+}
+
 function themeMenuItem(theme) {
   return {
     title: theme.label,
     action: () => selectTheme(theme.id),
     state: () => ({ isSelected: currentTheme === theme.id }),
   };
+}
+
+// "Default (no theme)" first, then one block per group with separators.
+function themeMenuChildren() {
+  const items = [themeMenuItem(THEMES[0])];
+  let group = null;
+  for (const theme of THEMES.slice(1)) {
+    if (theme.group !== group) {
+      items.push({ separator: true });
+      group = theme.group;
+    }
+    items.push(themeMenuItem(theme));
+  }
+  return items;
 }
 
 function registerMenu() {
@@ -258,13 +341,10 @@ function registerMenu() {
     {
       title: "Preview Theme",
       children: [
-        // The "不套用" entry first, then the five built-in themes.
-        themeMenuItem(THEMES[0]),
-        { separator: true },
-        ...THEMES.slice(1).map(themeMenuItem),
+        ...themeMenuChildren(),
         { separator: true },
         {
-          title: "导出当前主题 HTML…",
+          title: "Export Current Theme as HTML…",
           action: () => {
             void exportThemedHtml();
           },
@@ -276,18 +356,18 @@ function registerMenu() {
       icon: "chevron.up.chevron.down",
       children: [
         {
-          title: "全部折叠",
+          title: "Fold All",
           action: () => applyHeadingFold(0),
           state: () => headingFoldState(0),
         },
         {
-          title: "全部打开",
+          title: "Unfold All",
           action: () => applyHeadingFold(-1),
           state: () => headingFoldState(-1),
         },
         { separator: true },
         ...[1, 2, 3, 4, 5, 6].map((level) => ({
-          title: "折叠到 H" + level,
+          title: "Fold to H" + level,
           action: () => applyHeadingFold(level),
           state: () => headingFoldState(level),
         })),
@@ -300,12 +380,12 @@ function selectTheme(theme, options = {}) {
   const next = normalizeTheme(theme);
   const changed = next !== currentTheme;
   currentTheme = next;
+  syncFonts();
 
   const pane = previewPane || findPane();
   if (pane !== null) {
     applyThemeToPane(pane);
     if (changed) {
-      clearBranch();
       resetDecorations(pane);
       scheduleDecorate(0);
     }
@@ -320,18 +400,18 @@ async function exportThemedHtml() {
   try {
     const getHtml = window.MarkEditGetHtml;
     if (typeof getHtml !== "function") {
-      throw new Error("未找到 MarkEdit-preview 的 MarkEditGetHtml，请先安装并启用 MarkEdit-preview。");
+      throw new Error("MarkEdit-preview's MarkEditGetHtml was not found. Install and enable MarkEdit-preview first.");
     }
 
     const html = await getHtml(true);
     if (typeof html !== "string" || !html.includes("markdown-body")) {
-      throw new Error("MarkEdit-preview 没有返回可用的 HTML。");
+      throw new Error("MarkEdit-preview did not return usable HTML.");
     }
 
     const doc = new DOMParser().parseFromString(html, "text/html");
     const wrapper = doc.body.querySelector(".markdown-body");
     if (wrapper === null) {
-      throw new Error("导出的 HTML 中找不到 .markdown-body。");
+      throw new Error("The exported HTML has no .markdown-body element.");
     }
 
     // The exported SVG/CSS palette has to match what the user was looking at, so
@@ -343,8 +423,6 @@ async function exportThemedHtml() {
       if (shouldPaintMermaid(tone)) {
         wrapper.setAttribute(MERMAID_PAINT_ATTR, "true");
       }
-      doc.documentElement.setAttribute(SURFACE_ATTR, currentTheme);
-      doc.body.setAttribute(SURFACE_ATTR, currentTheme);
     }
     if (settings.stickyTableHeader) {
       wrapper.setAttribute(STICKY_ATTR, "true");
@@ -359,6 +437,14 @@ async function exportThemedHtml() {
       : undefined;
     await inlineExportImages(doc, info?.parentPath);
 
+    const href = fontsUrl(currentTheme);
+    if (href !== null) {
+      const link = doc.createElement("link");
+      link.rel = "stylesheet";
+      link.href = href;
+      doc.head.appendChild(link);
+    }
+
     const pane = previewPane || findPane();
     const background = exportBackground(pane, tone);
     const style = doc.createElement("style");
@@ -372,14 +458,14 @@ async function exportThemedHtml() {
 
     if (typeof MarkEdit.showSavePanel !== "function") {
       await navigator.clipboard.writeText(finalHtml);
-      showAlert("已复制 HTML", "当前 MarkEdit 不支持保存面板，主题 HTML 已复制到剪贴板。");
+      showAlert("HTML copied", "This MarkEdit version has no save panel, so the themed HTML was copied to the clipboard.");
       return;
     }
 
     MarkEdit.showSavePanel({ fileName, string: finalHtml });
   } catch (error) {
     console.error("[MarkEdit Theme Pack] export HTML failed", error);
-    showAlert("导出失败", error instanceof Error ? error.message : String(error));
+    showAlert("Export failed", error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -391,15 +477,18 @@ function exportBackground(pane, tone) {
     }
   }
 
-  const backgrounds = THEME_BACKGROUNDS[currentTheme];
-  if (!backgrounds) {
-    // "不套用" has no page color of its own: fall back to the host canvas.
-    return systemIsDark() ? "#0d1117" : "#ffffff";
+  const entry = THEME_BY_ID.get(currentTheme);
+  if (entry && entry.bg) {
+    return entry.bg;
   }
-  return tone === "dark" ? backgrounds.dark : backgrounds.light;
+  // "Default (no theme)" has no page color of its own: fall back to the host canvas.
+  return tone === "dark" ? "#0d1117" : "#ffffff";
 }
 
 function exportPageCss(background, tone) {
+  // Dark themes print as dark text on a white page (see the print block in
+  // the theme CSS), so the printed page background is white for them.
+  const printBackground = tone === "dark" ? "#ffffff" : background;
   return `
 html,
 body {
@@ -412,8 +501,7 @@ body {
 }
 
 .markdown-body[data-preview-theme] {
-  max-width: 900px;
-  margin: 0 auto;
+  margin: 0;
   min-height: 100vh;
 }
 
@@ -425,15 +513,14 @@ body {
 
   html,
   body {
-    background: ${background} !important;
+    background: ${printBackground} !important;
+    color-scheme: light;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
   .markdown-body[data-preview-theme] {
-    max-width: none;
     min-height: 0;
-    margin: 0;
     padding: 16mm 14mm !important;
   }
 
@@ -646,8 +733,8 @@ function applyThemeToPane(pane) {
 
 // Sticky headers are behavior rather than theming, so the switch has its own
 // attribute and its CSS reads MarkEdit-preview's GitHub variables. That keeps it
-// working in the "不套用" mode and under other people's themes, while our own
-// themes still win on the header colors through their more specific rules.
+// working in the "Default (no theme)" mode and under other people's themes,
+// while our own themes still win on the header colors through more specific rules.
 function applyStickyTables(pane) {
   if (!settings.stickyTableHeader) {
     pane.removeAttribute(STICKY_ATTR);
@@ -698,13 +785,19 @@ function syncSurface() {
   const isOverlay = pane !== null
     && pane.classList.contains("overlay")
     && getComputedStyle(pane).display !== "none";
-  const surface = isOverlay && currentTheme !== "its" && currentTheme !== NO_THEME ? currentTheme : "";
+  const surface = isOverlay && currentTheme !== NO_THEME ? currentTone() : "";
+  const entry = THEME_BY_ID.get(currentTheme);
   for (const element of [document.documentElement, document.body]) {
     if (surface === "") {
       element.removeAttribute(SURFACE_ATTR);
     } else {
       element.setAttribute(SURFACE_ATTR, surface);
     }
+  }
+  if (surface === "" || !entry || !entry.bg) {
+    document.documentElement.style.removeProperty(SURFACE_BG_VAR);
+  } else {
+    document.documentElement.style.setProperty(SURFACE_BG_VAR, entry.bg);
   }
 
   const visible = pane !== null && isElementVisible(pane);
@@ -865,8 +958,6 @@ function setupPane() {
   if (pane.dataset.themePackBound !== "true") {
     pane.dataset.themePackBound = "true";
     pane.addEventListener("click", handleClick);
-    pane.addEventListener("mouseover", handlePointerOver);
-    pane.addEventListener("mouseleave", clearBranch);
     new MutationObserver(syncSurface).observe(pane, {
       attributes: true,
       attributeFilter: ["class", "style", "aria-hidden"],
@@ -982,7 +1073,7 @@ function decorateHeadings(pane) {
     }
 
     const button = createFoldButton("heading");
-    button.dataset.itsKey = key;
+    button.dataset.foldKey = key;
     heading.prepend(button);
 
     if (content.length === 0) {
@@ -992,17 +1083,16 @@ function decorateHeadings(pane) {
     }
 
     const wrapper = document.createElement("div");
-    wrapper.className = "its-section-content";
+    wrapper.className = "tp-section-content";
     wrapper.id = "theme-pack-section-" + serial + "-" + index;
     heading.after(wrapper);
     content.forEach((element) => wrapper.appendChild(element));
 
-    button.dataset.itsSection = wrapper.id;
+    button.dataset.foldSection = wrapper.id;
     button.setAttribute("aria-controls", wrapper.id);
 
     if (!headingState.has(key)) {
-      const autoFold = currentTheme === "its" && settings.autoFold;
-      headingState.set(key, autoFold && level >= settings.autoFoldLevel);
+      headingState.set(key, false);
     }
     applyHeadingState(button, wrapper, headingState.get(key));
   }
@@ -1030,11 +1120,11 @@ function createHeadingKeys(headings) {
 function getHeadingFoldEntries(pane) {
   const entries = [];
   for (const heading of pane.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
-    const button = heading.querySelector(":scope > .its-heading-fold");
-    if (button === null || !button.dataset.itsSection) {
+    const button = heading.querySelector(":scope > .tp-heading-fold");
+    if (button === null || !button.dataset.foldSection) {
       continue;
     }
-    const wrapper = document.getElementById(button.dataset.itsSection);
+    const wrapper = document.getElementById(button.dataset.foldSection);
     if (wrapper === null) {
       continue;
     }
@@ -1042,7 +1132,7 @@ function getHeadingFoldEntries(pane) {
       level: headingLevel(heading),
       button,
       wrapper,
-      key: button.dataset.itsKey,
+      key: button.dataset.foldKey,
     });
   }
   return entries;
@@ -1115,7 +1205,7 @@ function applyHeadingFold(mode) {
 }
 
 function sectionEffectivelyHidden(wrapper) {
-  return wrapper.closest(".its-section-content[hidden]") !== null;
+  return wrapper.closest(".tp-section-content[hidden]") !== null;
 }
 
 function previewHeadingFoldState(pane, mode) {
@@ -1218,7 +1308,7 @@ function desiredEditorFolds(entries, mode) {
   if (mode === -1) {
     return [];
   }
-  // 全部折叠 folds every heading level (nested folds), so unfolding one level
+  // "Fold All" folds every heading level (nested folds), so unfolding one level
   // reveals the next level still collapsed. Hx does the same for Hx and deeper.
   if (mode === 0) {
     return entries;
@@ -1282,7 +1372,7 @@ function applyEditorHeadingFold(view, mode) {
 
 function headingLabel(heading) {
   const clone = heading.cloneNode(true);
-  clone.querySelectorAll(".anchor, .header-anchor, .its-heading-fold").forEach((node) => node.remove());
+  clone.querySelectorAll(".anchor, .header-anchor, .tp-heading-fold").forEach((node) => node.remove());
   return clone.textContent.trim().replace(/\s+/g, " ");
 }
 
@@ -1296,10 +1386,10 @@ function decorateLists(pane) {
       return;
     }
 
-    nested.classList.add("its-nested-list");
+    nested.classList.add("tp-nested-list");
     const key = createListKey(item, seen);
     const button = createFoldButton("list");
-    button.dataset.itsKey = key;
+    button.dataset.foldKey = key;
     item.prepend(button);
 
     if (!listState.has(key)) {
@@ -1311,7 +1401,7 @@ function decorateLists(pane) {
 
 function createListKey(item, seen) {
   const clone = item.cloneNode(true);
-  clone.querySelectorAll(":scope > ul, .its-list-fold").forEach((node) => node.remove());
+  clone.querySelectorAll(":scope > ul, .tp-list-fold").forEach((node) => node.remove());
   const label = clone.textContent.trim().replace(/\s+/g, " ").slice(0, 80);
   const count = (seen.get(label) || 0) + 1;
   seen.set(label, count);
@@ -1321,7 +1411,7 @@ function createListKey(item, seen) {
 function createFoldButton(kind) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "its-fold its-" + kind + "-fold";
+  button.className = "tp-fold tp-" + kind + "-fold";
   button.setAttribute("aria-expanded", "true");
   button.setAttribute("aria-label", kind === "heading" ? "Collapse section" : "Collapse list");
   return button;
@@ -1341,9 +1431,9 @@ function applyListState(item, button, collapsed) {
 
 function resetDecorations(pane) {
   pane.querySelectorAll("." + MARKER_CLASS).forEach((node) => node.remove());
-  pane.querySelectorAll(".its-fold").forEach((node) => node.remove());
+  pane.querySelectorAll(".tp-fold").forEach((node) => node.remove());
 
-  pane.querySelectorAll(".its-section-content").forEach((wrapper) => {
+  pane.querySelectorAll(".tp-section-content").forEach((wrapper) => {
     const parent = wrapper.parentNode;
     if (parent === null) {
       return;
@@ -1354,14 +1444,11 @@ function resetDecorations(pane) {
     wrapper.remove();
   });
 
-  pane.querySelectorAll("ul.its-nested-list").forEach((node) => {
-    node.classList.remove("its-nested-list");
+  pane.querySelectorAll("ul.tp-nested-list").forEach((node) => {
+    node.classList.remove("tp-nested-list");
   });
   pane.querySelectorAll("li.is-collapsed").forEach((node) => {
     node.classList.remove("is-collapsed");
-  });
-  pane.querySelectorAll(".is-branch, .is-hovered").forEach((node) => {
-    node.classList.remove("is-branch", "is-hovered");
   });
 }
 
@@ -1370,7 +1457,7 @@ function handleClick(event) {
     return;
   }
 
-  const button = event.target.closest(".its-fold");
+  const button = event.target.closest(".tp-fold");
   if (button === null || button.disabled) {
     return;
   }
@@ -1378,10 +1465,10 @@ function handleClick(event) {
   event.preventDefault();
   event.stopPropagation();
 
-  if (button.classList.contains("its-heading-fold")) {
+  if (button.classList.contains("tp-heading-fold")) {
     const heading = button.closest("h1, h2, h3, h4, h5, h6");
-    const section = button.dataset.itsSection
-      ? document.getElementById(button.dataset.itsSection)
+    const section = button.dataset.foldSection
+      ? document.getElementById(button.dataset.foldSection)
       : null;
 
     if (heading === null || section === null) {
@@ -1392,7 +1479,7 @@ function handleClick(event) {
     section.hidden = collapsed;
     button.setAttribute("aria-expanded", String(!collapsed));
     button.setAttribute("aria-label", collapsed ? "Expand section" : "Collapse section");
-    headingState.set(button.dataset.itsKey, collapsed);
+    headingState.set(button.dataset.foldKey, collapsed);
   } else {
     const item = button.closest("li");
     if (item === null) {
@@ -1403,59 +1490,7 @@ function handleClick(event) {
     item.classList.toggle("is-collapsed", collapsed);
     button.setAttribute("aria-expanded", String(!collapsed));
     button.setAttribute("aria-label", collapsed ? "Expand list" : "Collapse list");
-    listState.set(button.dataset.itsKey, collapsed);
-  }
-}
-
-function handlePointerOver(event) {
-  if (!(event.target instanceof Element)) {
-    return;
-  }
-
-  if (!currentTheme.startsWith("maple")) {
-    clearBranch();
-    return;
-  }
-
-  const item = event.target.closest("li");
-  if (item === null) {
-    clearBranch();
-    return;
-  }
-  if (item === currentBranch) {
-    return;
-  }
-
-  activateBranch(item);
-}
-
-function clearBranch() {
-  currentBranch = null;
-  const pane = previewPane || findPane();
-  if (pane === null) {
-    return;
-  }
-  pane.querySelectorAll(".is-branch, .is-hovered").forEach((node) => {
-    node.classList.remove("is-branch", "is-hovered");
-  });
-}
-
-function activateBranch(item) {
-  clearBranch();
-  const pane = previewPane || findPane();
-  if (pane === null || item === null) {
-    return;
-  }
-
-  currentBranch = item;
-  item.classList.add("is-branch", "is-hovered");
-
-  let node = item.parentElement;
-  while (node !== null && node !== pane) {
-    if (node.tagName === "LI") {
-      node.classList.add("is-branch");
-    }
-    node = node.parentElement;
+    listState.set(button.dataset.foldKey, collapsed);
   }
 }
 
@@ -1474,75 +1509,42 @@ async function writeDebug(pane) {
       return;
     }
 
-    const firstList = pane.querySelector("ul");
-    const firstItem = firstList ? firstList.querySelector("li") : null;
-    const firstCheckbox = pane.querySelector(".task-list-item-checkbox");
-    const firstTaskLabel = firstCheckbox ? firstCheckbox.closest("label") : null;
-    const checkboxRect = firstCheckbox ? firstCheckbox.getBoundingClientRect() : null;
-    const labelRect = firstTaskLabel ? firstTaskLabel.getBoundingClientRect() : null;
-    const marker = firstItem ? getComputedStyle(firstItem, "::before") : null;
-    const braceItem = pane.querySelector("li");
-    const brace = braceItem ? getComputedStyle(braceItem, "::after") : null;
     const h1 = pane.querySelector("h1");
     const h1Style = h1 ? getComputedStyle(h1) : null;
-    const h1After = h1 ? getComputedStyle(h1, "::after") : null;
-    const listStyle = firstList ? getComputedStyle(firstList) : null;
+    const paneStyle = getComputedStyle(pane);
+    const fonts = document.getElementById(FONTS_ID);
 
     const data = {
       plugin: "markedit-theme-pack",
       version: VERSION,
       theme: currentTheme,
+      tone: currentTheme === NO_THEME ? null : currentTone(),
       themes: THEMES.map((theme) => theme.id),
+      fontsHref: fonts ? fonts.getAttribute("href") : null,
       previewMode: pane.classList.contains("overlay") ? "preview" : "other",
       surface: document.body.getAttribute(SURFACE_ATTR),
       pane: {
-        position: getComputedStyle(pane).position,
-        display: getComputedStyle(pane).display,
-        inset: getComputedStyle(pane).inset,
-        background: getComputedStyle(pane).backgroundColor,
-        color: getComputedStyle(pane).color,
-        padding: getComputedStyle(pane).padding,
+        position: paneStyle.position,
+        display: paneStyle.display,
+        inset: paneStyle.inset,
+        background: paneStyle.backgroundColor,
+        color: paneStyle.color,
+        fontFamily: paneStyle.fontFamily,
+        fontSize: paneStyle.fontSize,
+        lineHeight: paneStyle.lineHeight,
+        padding: paneStyle.padding,
         dataTheme: pane.getAttribute(THEME_ATTR),
       },
       headingCount: pane.querySelectorAll("h1, h2, h3, h4, h5, h6").length,
-      sectionCount: pane.querySelectorAll(".its-section-content").length,
-      listFoldCount: pane.querySelectorAll("li > .its-list-fold").length,
-      headingFoldCount: pane.querySelectorAll("h1 > .its-heading-fold, h2 > .its-heading-fold, h3 > .its-heading-fold, h4 > .its-heading-fold, h5 > .its-heading-fold, h6 > .its-heading-fold").length,
+      sectionCount: pane.querySelectorAll(".tp-section-content").length,
+      listFoldCount: pane.querySelectorAll("li > .tp-list-fold").length,
+      headingFoldCount: pane.querySelectorAll(":is(h1, h2, h3, h4, h5, h6) > .tp-heading-fold").length,
       collapsedLists: pane.querySelectorAll("li.is-collapsed").length,
       h1: h1Style ? {
         fontFamily: h1Style.fontFamily,
+        fontSize: h1Style.fontSize,
         color: h1Style.color,
         borderBottom: h1Style.borderBottomWidth,
-        afterContent: h1After ? h1After.content : null,
-        afterWidth: h1After ? h1After.width : null,
-      } : null,
-      list: listStyle ? {
-        paddingLeft: listStyle.paddingLeft,
-        listStyle: listStyle.listStyleType,
-      } : null,
-      marker: marker ? {
-        width: marker.width,
-        height: marker.height,
-        background: marker.backgroundColor,
-        border: marker.borderTopWidth,
-        borderRadius: marker.borderRadius,
-        left: marker.left,
-        top: marker.top,
-      } : null,
-      brace: brace ? {
-        borderLeft: brace.borderLeftWidth,
-        borderTop: brace.borderTopWidth,
-        borderColor: brace.borderTopColor,
-        borderRadius: brace.borderRadius,
-        left: brace.left,
-        width: brace.width,
-      } : null,
-      taskCheckbox: checkboxRect && labelRect ? {
-        centerDeltaY: Math.round((checkboxRect.top + checkboxRect.height / 2 - (labelRect.top + labelRect.height / 2)) * 100) / 100,
-        top: getComputedStyle(firstCheckbox).top,
-        left: getComputedStyle(firstCheckbox).left,
-        width: getComputedStyle(firstCheckbox).width,
-        height: getComputedStyle(firstCheckbox).height,
       } : null,
       headingState: [...headingState.entries()],
       listState: [...listState.entries()],

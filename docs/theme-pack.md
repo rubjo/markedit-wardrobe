@@ -1,67 +1,95 @@
 # MarkEdit Preview Theme Pack
 
-一个 MarkEdit 插件，内置五套**预览主题**，把标题折叠层级控制扩展到 **Markdown 源码模式**，并支持把当前主题导出为独立 HTML（可用浏览器打印成 PDF）：
+A MarkEdit plugin with 21 built-in **preview themes**. It extends heading fold-level control to **Markdown source mode** and can export the current theme as standalone HTML (print it to PDF from a browser).
 
-| 主题 | 说明 |
-| --- | --- |
-| ITS | 原有的 ITS 预览样式，H3 及以下自动折叠 |
-| Maple Light | Maple 列表体系，浅色；灰轨始终显示，hover 行出现绿色 active 分支 |
-| Maple Dark | 同上，深色 |
-| Obsidianite | 深色霓虹、7px 点、14px 任务框、点/框居中的导轨 |
-| Obsidianite Brackets | Obsidianite 的副本：竖线换成右侧 teal 括号，包住本级与所有子级；标记逐级变小 |
+## Why one plugin
 
-## 为什么是一个插件
+Every theme restyles the same `.markdown-body`. Split into separate plugins, they would all inject CSS into the preview at once, the result would depend on load order, and switching would mean enabling and disabling extensions and restarting. As one plugin:
 
-五套主题都会修改同一个 `.markdown-body`。如果拆成多个插件，它们会同时往预览里注入 CSS，最终效果取决于加载顺序；切换主题还得去扩展管理里启用/禁用并重启，容易互相打架。合并成一个插件后：
+- only one theme's CSS scope is active at a time;
+- switching themes needs no restart;
+- folding, sticky headers and export are maintained once.
 
-- 同一时间只有一个主题的 CSS 作用域生效；
-- 切换主题不需要重启；
-- 折叠状态、任务框、列表装饰只维护一套逻辑。
-
-## 安装
+## Installation
 
 ```bash
-cd markedit-preview-theme-pack   # 或你的本地目录名
+cd markedit-preview-themes   # or your local directory name
 ./scripts/install-theme-pack.sh
 ```
 
-安装脚本会：
+The install script:
 
-1. 运行 `scripts/build-theme-pack.js` 生成 `dist/markedit-theme-pack.js`；
-2. 复制到 MarkEdit 的 `scripts/`；
-3. 在 `extensions.json` 中启用 `markedit-theme-pack`，并**移除原来的 `markedit-theme-its-preview` 条目和安装目录里的旧脚本**（避免两套 ITS CSS 重复；旧脚本会备份到 `/tmp`）；
-4. 在 `settings.json` 中确保存在 `extension.markeditThemePack` 默认配置；
-5. 备份 `extensions.json` 和 `settings.json` 到 `/tmp/markedit-theme-pack-backup-*`。
+1. runs `scripts/build-theme-pack.js` to produce `dist/markedit-theme-pack.js`;
+2. copies it into MarkEdit's `scripts/`;
+3. enables `markedit-theme-pack` in `extensions.json`;
+4. makes sure `settings.json` has an `extension.markeditThemePack` block, drops the retired `autoFold` / `autoFoldLevel` keys and replaces a retired 1.x theme id with `slate`;
+5. registers (or renames from 1.x) the **Folding Levels** toolbar item;
+6. clears a 1.x theme choice from `.markedit-theme-pack.json`;
+7. backs up `extensions.json`, `settings.json` and any removed state file to `/tmp/markedit-theme-pack-backup-*`.
 
-安装后退出并重新打开 MarkEdit。
+Quit and reopen MarkEdit afterwards.
 
-## 切换主题
+## Switching themes
 
-菜单路径：
+Menu path:
 
-**扩展功能 > Preview Theme > 默认（不套用） / ITS / Maple Light / Maple Dark / Obsidianite / Obsidianite Brackets**
+**Extensions > Preview Theme > Default (no theme) / Atlas / Meridian / … / Markdown CSS**
 
-当前主题会在菜单里打勾，点击后立即生效，不需要重启。「默认（不套用）」表示主题包不参与样式，见下一节。
+The menu is grouped like markdown.style: Reports, Docs and code, Papers and books, Quiet, Bold, Dark, plus Classic for Markdown CSS. The current theme is checkmarked and applies immediately, with no restart. "Default (no theme)" means the pack does not style anything; see the next section.
 
-选择会写入：
+The choice is written to:
 
 ```
 ~/Library/Containers/app.cyan.markedit/Data/Documents/.markedit-theme-pack.json
 ```
 
-下次启动会优先恢复这个文件里的主题。删掉该文件后，会回退到 `settings.json` 里的 `theme`。
+The next launch restores the theme from this file first. Delete it to fall back to `theme` in `settings.json`.
 
-## 默认（不套用）档位
+## Default (no theme)
 
-菜单第一项 **扩展功能 > Preview Theme > 默认（不套用）** 不是一个主题：选中后插件会把 `.markdown-body` 上的 `data-preview-theme`、`data-theme-pack-tone`、`data-theme-pack-mermaid-paint` 和页面 `data-theme-pack-surface` 全部摘掉，并把 `color-scheme` 清空。主题包的所有 CSS 规则都限定在 `[data-preview-theme]` 作用域里，所以摘掉属性就等于完全不介入——预览样式交还给 MarkEdit-preview 的 GitHub base 和你另外安装的主题扩展（例如 catppuccin / nushu / vscode）。
+The first menu item, **Extensions > Preview Theme > Default (no theme)**, is not a theme. When selected, the plugin removes `data-preview-theme`, `data-theme-pack-tone`, `data-theme-pack-mermaid-paint` from `.markdown-body`, removes the page `data-theme-pack-surface`, unloads web fonts and clears `color-scheme`. Every pack rule is scoped to `[data-preview-theme]`, so removing the attributes means the pack stops styling entirely — the preview goes back to MarkEdit-preview's GitHub base and any other theme extension you installed.
 
-- 折叠层级、列表折叠、源码模式折叠、表头吸顶这些**行为**功能在该模式下照常工作。
-- 标题折叠三角在该模式下没有主题装饰（用浏览器默认按钮样式），功能不受影响。
-- 导出当前主题 HTML 在该模式下导出的是未套主题的预览原样，文件名后缀为 `-default.html`。
+- Folding levels, list folding, source-mode folding and sticky table headers keep working in this mode.
+- The heading fold triangles have no theme styling in this mode (they use the browser's default button style); they still work.
+- Export in this mode saves the unthemed preview as-is, with a `-default.html` suffix.
 
-## 表头吸顶（sticky table header）
+## The theme engine
 
-长表格向下滚动时，表头行会停在预览区顶部。开关在 `settings.json`：
+`src/theme-pack-themes.css` follows the same idea markdown.style describes for its own themes: a theme is a set of custom properties, and one shared set of element rules styles every heading, list, table and code block from them.
+
+| Variable | Meaning |
+| --- | --- |
+| `--t-bg`, `--t-text`, `--t-heading` | page, body text and heading colors |
+| `--t-accent`, `--t-link` | accent (rules, bars, fold-triangle hover, selection) and link color |
+| `--t-code-bg`, `--t-code-fg` | inline code and code-block panel |
+| `--t-muted`, `--t-border`, `--t-border-strong` | derived with `color-mix()` from text and background unless a theme sets them |
+| `--t-font-body`, `--t-font-heading`, `--t-font-code` | font stacks; web font first, local fallbacks after |
+| `--t-size`, `--t-lh`, `--t-measure` | base size, line height, text column width |
+| `--t-radius`, `--t-heading-weight`, `--t-heading-lh` | corner radius and heading shape |
+| `--t-table-head-bg`, `--t-table-head-fg`, `--t-zebra` | table header and striping |
+| `--t-quote-border`, `--t-quote-fg`, `--t-quote-bg` | blockquote |
+
+The engine also points GitHub's own variables (`--fgColor-default`, `--bgColor-muted`, `--borderColor-default`, …) at the theme, so anything it does not restyle explicitly (alerts, footnotes, `details`) still follows the theme.
+
+After its variables, each theme adds only its distinctive rules: Atlas's hairline above H2s, Signal's title bar, Journal's small caps, Terminal's prompts, and so on.
+
+**The measure.** The text column (`--t-measure`, 36–48em) is applied by capping and centring every top-level block, not by padding the pane. That works in both overlay and side-by-side preview. Folded-section wrappers are `display: contents`, so their children count as top-level too.
+
+**Adding a theme:** add an entry to `THEMES` in `src/theme-pack-main.js` (`id`, `label`, `group`, `tone`, `bg`, `fonts`), then a `.markdown-body[data-preview-theme="<id>"]` block in the CSS that sets the `--t-*` variables. Code tokens and mermaid follow from the tone.
+
+### Fidelity to markdown.style
+
+markdown.style's source repository was not reachable when these themes were written, so they are written from each theme's published page: fonts, the six listed colors, base size, line height, measure, mode, and the details described in the text. Spacing and secondary colors (borders, muted text) are this pack's own choices. MarkEdit-preview's DOM (GitHub markup, highlight.js, mermaid, fold buttons) also differs from markdown.style's renderer, so expect each theme to match closely, not pixel for pixel.
+
+## Web fonts
+
+Each theme lists Google Fonts css2 family specs in `THEMES[].fonts`. The plugin keeps a single `<link id="markedit-theme-pack-fonts">` in the page and points it at the active theme's fonts, so only one theme's fonts are requested at a time. Exported HTML links the same URL.
+
+Set `"loadWebFonts": false` to make no font requests at all. Every `--t-font-*` stack lists local fallbacks (Georgia, Helvetica Neue, Menlo and so on), so themes stay readable offline; they just look less like the original.
+
+## Sticky table headers
+
+While scrolling a long table, its header row stays at the top of the preview. The switch is in `settings.json`:
 
 ```json
 "extension.markeditThemePack": {
@@ -69,149 +97,123 @@ cd markedit-preview-theme-pack   # 或你的本地目录名
 }
 ```
 
-改成 `false` 后需要重启 MarkEdit 生效（安装脚本会给已有配置补上这个键，默认 `true`）。
+Change it to `false` and restart MarkEdit.
 
-实现要点：
+How it works:
 
-- 吸顶是**行为**而不是配色，所以它挂在独立属性 `[data-theme-pack-table-sticky]` 上，规则用 `:where(thead th)` 把特异性压到只剩这个属性——每套主题自己的表头背景/文字色规则更具体，仍然生效；表头底色取 `--bgColor-muted → --color-bg-subtle → canvas`（GitHub 同款回退链，`canvas` 跟随当前深浅色），文字色不覆盖，因此**在「默认（不套用）」档位和别人的主题下也照样吸顶**。
-- GitHub base 原本给每个 `<table>` 加了 `display: block; width: fit-content; overflow: auto`（宽表横向滚动）。这会让表格自己变成滚动容器，吸顶就失效，所以开启吸顶时改回 `display: table; width: auto; max-width: 100%; overflow: visible`。
-- **代价**：非常宽的表格不再有自己的横向滚动条，而是把页面撑宽、由预览整体横向滚动。CSS 无法同时做到「表格内横向滚动」和「表头跟随页面吸顶」（`overflow-x: auto` 必然让该轴之外的 `overflow-y` 也变成 `auto`）。需要 GitHub 原来的行为就把 `stickyTableHeader` 设为 `false`。
-- **贴顶位置要减掉 pane 的 padding-top**：WebKit 把 sticky 停在滚动容器的**内容框**上，而容器的 `padding-top` 会跟内容一起滚走，所以 `top: 0` 会让表头停在 padding 之下、上面露出一条能看见滚动内容的空隙。WKWebView 实测：padding 36 → 停在 36，25 → 停在 25，0 → 0。MarkEdit-preview 恰好让 `.markdown-body` 自己滚动（`overflow: scroll`）并且每套主题都带顶部 padding，所以插件按运行时量到的 `paddingTop` 写入 `--theme-pack-sticky-top: -36px`（harness 实测 Obsidianite -36px、ITS -25px，容器不滚时回到 0px），CSS 用 `top: var(--theme-pack-sticky-top, 0px)`。导出的 HTML 由文档滚动，所以导出时把该变量强制写成 `0px`（`MarkEditGetHtml` 会把面板的行内样式一起复制过来，不覆盖就会把表头顶出可视区）。
-- **分隔线只留一条**：表头底色必须不透明，而 `border-collapse: collapse` 下吸顶单元格不画边框，所以表头底边用 `box-shadow: inset 0 -1px 0 …` 画；同时把表头的 `border-bottom` 和首行单元格的 `border-top` 置 0（用 `!important`，因为各主题在后面又用 `border` 简写重申了一遍），否则正常显示时 inset 线和真实边框会隔 1px 变成双线。Maple 是 `border-collapse: separate`，绿色表头块本身就是边界，所以它的 `box-shadow` 关掉（否则灰线会画在绿色块内部）。
-- Obsidianite 表头底色从 7% accent 提到 **16%**（body 单元格是 `--ob-panel`，偶数行 4%），表头和正文的层次更明显；吸顶的分隔线用 50% teal。
-- Maple 表格原先靠 `overflow: hidden` 裁圆角，这同样会破坏吸顶；现在圆角由四个角上的单元格自己带（`thead th:first/last-child` 上圆角、`tbody tr:last-child td:first/last-child` 下圆角），外观不变。
-- 导出 HTML 会带上同样的属性和规则，所以在浏览器里滚动也吸顶；打印成 PDF 时 Chrome/Safari 会自己把 `thead` 重复到每一页。
+- Sticky headers are **behavior**, not colors, so they hang off their own attribute `[data-theme-pack-table-sticky]`. The rules use `:where(thead th)` to keep specificity down to that attribute, so each theme's own header colors still win. The header background falls back through `--bgColor-muted → --color-bg-subtle → canvas` (GitHub's own chain; `canvas` follows light/dark), and the text color is not overridden. That is why it **also works in "Default (no theme)" and under other people's themes**.
+- GitHub base gives every `<table>` `display: block; width: fit-content; overflow: auto` (wide tables scroll sideways). That makes the table its own scroll container and breaks sticky, so with sticky on, tables go back to `display: table; width: auto; max-width: 100%; overflow: visible`.
+- **Trade-off**: very wide tables no longer have their own horizontal scrollbar; they widen the page and the preview scrolls sideways. CSS cannot have both "scroll horizontally inside the table" and "header sticks to the page" (`overflow-x: auto` forces `overflow-y` to `auto` too). Set `stickyTableHeader` to `false` for GitHub's original behavior.
+- **The stuck position subtracts the pane's padding-top**: WebKit pins sticky elements to the scroll container's **content box**, and the container's `padding-top` scrolls away with the content, so `top: 0` would leave a gap the height of that padding. MarkEdit-preview makes `.markdown-body` itself the scroller, so the plugin measures `paddingTop` at runtime and writes `--theme-pack-sticky-top: -40px`; the CSS uses `top: var(--theme-pack-sticky-top, 0px)`. In exported HTML the document scrolls, so export forces the variable to `0px`.
+- **Only one divider line**: the header background must be opaque, and with `border-collapse: collapse` stuck cells do not paint borders, so the header's bottom edge is drawn with `box-shadow: inset 0 -1px 0 …`. The header's `border-bottom` and the first row's `border-top` are set to 0 (with `!important`, because themes restate the `border` shorthand later), otherwise the inset line and the real border would sit 1px apart as a double line.
+- Exported HTML carries the same attribute and rules, so headers stick in the browser too; when printing to PDF, Chrome/Safari repeat `thead` on every page.
 
-## 折叠层级菜单
+## Folding Levels menu
 
-菜单路径：**扩展功能 > 折叠层级**，预览模式和 Markdown 源码模式都可以使用。选项语义：
+Menu path: **Extensions > Folding Levels**, in both preview and Markdown source mode:
 
-- **全部折叠**：把每一级标题区块都折叠（嵌套折叠）。展开 H1 后，H2 仍然是折叠状态；再展开 H2，H3 仍然折叠，可以这样逐层展开。
-- **全部打开**：一次展开所有标题区块（源码模式中只展开标题折叠，代码块折叠不受影响）。
-- **折叠到 H1–H6**：把 Hx 及更深的**每一级**标题区块折叠。H1–H(x-1) 的标题与正文保持原样；Hx 标题行仍然可见，只收起它下面的正文和更深层子区块；展开 Hx 后，H(x+1) 仍保持折叠，同样可以逐层展开。例如「折叠到 H3」保留 H1/H2 的内容完整显示，折叠 H3、H4…H6 每一级。
-- 如果文档中没有 Hx 或更深的标题，该级别选项会禁用（例如只有 H1–H3 时，H3 可用，H4–H6 不可用）。
+- **Fold All**: folds every heading section (nested folds). Unfold H1 and the H2s are still folded; unfold an H2 and its H3s are still folded, so you can open one level at a time.
+- **Unfold All**: opens every heading section at once (in source mode only heading folds are opened; code-block folds are untouched).
+- **Fold to H1–H6**: folds **every** heading section at Hx and deeper. H1–H(x-1) keep their headings and text; the Hx heading row stays visible and only its text and deeper sections collapse. Unfolding an Hx leaves its H(x+1) sections folded. For example, "Fold to H3" leaves H1/H2 content fully visible and folds each level from H3 to H6.
+- A level is disabled when the document has no heading at that level or deeper (for example, with only H1–H3, H3 is available and H4–H6 are not).
 
-预览模式的主题标题折叠：标题左侧的三角默认隐藏，鼠标 hover 标题行时才显示，点击即可折叠/展开；标题左侧保留 32px 的透明 hover 区域，三角自身还有 8px 的点击热区，所以从标题移动到三角时不会消失，也更容易点中。ITS 的标题三角也改为 hover 显示。
+Preview heading folding: the triangle to the left of a heading is hidden until you hover the heading row; click it to fold or unfold. The triangle's click halo reaches back to the heading text, so it does not vanish while you move the pointer to it. Nested lists get the same hover triangle when `listFolding` is on.
 
-源码模式直接操作 CodeMirror 折叠状态：菜单会按当前文档重新计算折叠，并在操作后同步行号槽的折叠三角；手动点击三角折叠/展开后，菜单的勾选状态也会随之更新。源码模式不会在打开文档时自动折叠，只有点击菜单项才会生效。ITS 的 `autoFold` 启动设置仍然只作用于 ITS 预览；预览标题状态会在预览重渲染和主题切换时保留，但不会跨应用重启保存（ITS 的自动折叠除外）。
+Source mode drives CodeMirror's fold state directly: the menu recomputes folds for the current document and updates the gutter triangles; folding or unfolding by hand with the gutter updates the menu checkmarks too. Source mode never folds automatically when a document opens. Preview heading state survives preview re-renders and theme switches, but not an app restart.
 
-从源码模式切换到预览模式时，插件会按当前光标/可视行在预览里定位到对应的 `data-line-from` 块，并调用 Bidirectional Preview Sync 的 `beginPreviewScroll` 标记滚动来源，避免把预览滚动反向同步到编辑器；等待预览重渲染和装饰完成后再校正一次位置。
+Switching from source to preview scrolls the preview to the `data-line-from` block matching the current cursor / visible line, and calls Bidirectional Preview Sync's `beginPreviewScroll` to mark the scroll source so the preview scroll is not synced back to the editor; the position is corrected once more after the preview re-renders.
 
-### 工具栏按钮
+### Toolbar button
 
-MarkEdit 没有扩展级工具栏 API。安装脚本会在 `settings.json` 的 `editor.customToolbarItems` 中注册一个菜单型工具栏项：
+MarkEdit has no extension-level toolbar API. The install script registers a menu-type toolbar item in `editor.customToolbarItems` in `settings.json`:
 
 ```json
 {
-  "title": "折叠层级",
+  "title": "Folding Levels",
   "icon": "chevron.up.chevron.down",
-  "menuName": "折叠层级"
+  "menuName": "Folding Levels"
 }
 ```
 
-重启 MarkEdit 后，右键工具栏 → **Customize Toolbar**（自定义工具栏），把「折叠层级」拖入工具栏即可；它点开就是上面的完整选项菜单。
+After restarting MarkEdit, right-click the toolbar → **Customize Toolbar** and drag "Folding Levels" in; it opens the full menu above.
 
-## 明暗 tone 自动配色
+## Tone-driven colors
 
-每套主题只声明一个 `tone`：
+Each theme declares one `tone`, `light` or `dark`. (`auto`, following the system appearance, is still supported in the code for future themes; "Default (no theme)" uses it.)
 
-| 主题 | tone | 含义 |
-| --- | --- | --- |
-| ITS | `auto` | 跟随系统深浅色 |
-| Maple Light | `light` | 始终浅色 |
-| Maple Dark / Obsidianite / Obsidianite Brackets | `dark` | 始终深色 |
+The plugin writes the resolved value to `.markdown-body[data-theme-pack-tone="dark|light"]` and every derived palette follows it:
 
-插件把解析后的值写到 `.markdown-body[data-theme-pack-tone="dark|light"]`（`auto` 会在这里落成具体的 light/dark，系统切换深浅色时重新解析），派生配色全部由它决定：
+- Code tokens: `--code-fg / --code-keyword / --code-string / --code-comment / --code-addition …`. Light uses GitHub Light, dark uses GitHub Dark; Ember and Terminal override a few tokens in their own blocks (amber keywords and green strings for Ember, a green palette for Terminal).
+- mermaid: MarkEdit-preview renders mermaid v12 with the neo look, and the diagram colors live in a stylesheet inside the SVG that only follows the host appearance. `[data-theme-pack-mermaid-paint]` controls the override, and the rule is **only dark themes are repainted** (`shouldPaintMermaid(tone) => tone === "dark"`). A dark theme on a light host would otherwise get pale lavender diagrams, close to black-on-black. On dark themes the diagram is painted from the theme's own variables (text, page, code panel, accent). Light themes always keep mermaid's own palette, because repainting flattens `classDef` colored nodes and blends the diagram into cream pages. The cost: a light theme on a dark host gets mermaid's dark palette (consistent within the diagram, just not with the page).
+- **Printing dark themes**: under `@media print`, dark-tone themes switch their variables and code tokens to a light set, so they print as dark text on a white page, as markdown.style's dark themes do.
 
-- 代码块 token：`--code-fg / --code-keyword / --code-string / --code-comment / --code-addition …`，浅色用 GitHub Light，深色用 GitHub Dark；Maple Dark、Obsidianite 在各自的主题块里再覆盖一次，保留主题自己的色相。
-- mermaid：MarkEdit-preview 用 mermaid v12 的 neo 外观，图表配色写在 SVG 自带的 `#mermaid-xxx …` 样式里，只看宿主深浅色。插件用 `[data-theme-pack-mermaid-paint]` 控制覆盖，规则是 **只有深色主题才覆盖**（`shouldPaintMermaid(tone) => tone === "dark"`）：深色主题在浅色宿主下会拿到淡紫/白的原生图，接近黑底黑字，必须重画；浅色主题则一律保留 mermaid 自己的配色（淡紫 actor + 黄便签），因为那套颜色比主题色更耐看，覆盖它会把 `classDef` 的彩色节点压平、还会让图表和奶油底色糊在一起。代价是：浅色主题 + 深色宿主时图会是 mermaid 的深色调色板（图内自洽，只是和页面明暗不一致）。
-- ITS 原本用 `@media (prefers-color-scheme: dark)` 切换自己的 `--its-*` 变量；构建时（`unwrapItsDarkAppearance`）会把这一段改写成 `[data-theme-pack-tone="dark"]` 选择器，让深浅色只有一个来源。这样导出的 HTML 把当时看到的 tone 冻结下来，换一台深浅色相反的机器打开也不会出现「深色代码块 + 浅色正文」的错位。
+You can check the colors without MarkEdit: run `python3 -m http.server` in the repository root and open `pages/tone-check.html`. It pulls the CSS straight out of `dist/markedit-theme-pack.js` and renders one panel per theme with a fixed tone; the "switch the host to dark" checkbox changes the stand-in SVG's native mermaid palette, to show dark themes being repainted and light themes not. `pages/theme-pack-harness.html` loads the real highlight.js and mermaid (via jsDelivr); its document has Python/JSON/Bash/diff code blocks, aligned tables, a sequence diagram (autonumber + note), a flowchart with `classDef`, a state diagram, a pie chart, nested quotes, `details`, a relative-path image and footnotes. A browser's system appearance may differ from MarkEdit's, so the harness takes `?host=light|dark` to pin it (switching the hljs stylesheet and mermaid's initial theme) and shows the host appearance at the top. `?theme=<id>` picks the starting theme.
 
-新增主题时只需要在 `THEMES` 里给出 `tone`，代码块与 mermaid 会自动套用对应调色板；只有想要不同的主题色时才在 CSS 里覆盖 `--code-*` / `--mermaid-*`。
+## Exporting themed HTML / PDF
 
-不启动 MarkEdit 也能检查配色：在仓库根目录 `python3 -m http.server`，打开 `pages/tone-check.html`，页面会直接从 `dist/markedit-theme-pack.js` 里取出 CSS，为每套主题写死一个 tone 面板；「宿主切到深色」勾选框切换的是替身 SVG 的 mermaid 原生调色板，用来演示深色主题被覆盖、浅色主题不被覆盖。`pages/theme-pack-harness.html` 加载真正的 highlight.js 与 mermaid（走 jsDelivr），文档里包含 Python/JSON/Bash/diff 代码块、对齐表格、时序图（autonumber + note）、含 `classDef` 的流程图、状态图、饼图、嵌套引用、`details`、相对路径图片和脚注，能直接看到实际效果。浏览器的系统深浅色不一定等于 MarkEdit 的，所以 harness 支持 `?host=light|dark` 固定这个输入（同时切换 hljs 样式表和 mermaid 初始化主题），页面顶部会显示当前宿主外观。
+Menu: **Extensions > Preview Theme > Export Current Theme as HTML…**
 
-## 导出主题 HTML / PDF
+Export calls MarkEdit-preview's `window.MarkEditGetHtml(true)` for the full HTML, then:
 
-菜单：**扩展功能 > Preview Theme > 导出当前主题 HTML…**
+1. writes the current theme's `data-preview-theme` and resolved `data-theme-pack-tone` onto `.markdown-body`, plus `data-theme-pack-mermaid-paint` for dark themes (whether the exported diagrams are repainted);
+2. links the theme's Google Fonts stylesheet in `<head>`;
+3. appends the pack CSS to the end of the document, overriding MarkEdit-preview's GitHub base CSS;
+4. reads local relative images next to the document into base64 data URLs (`MarkEdit.getFileObject`), so the HTML is as close to a single file as possible;
+5. appends export page styles: on screen, the theme's background and measure; in print, A4, 16mm/14mm margins, `print-color-adjust: exact`, `pre-wrap` code blocks, tables/images kept off page breaks where possible, and a white page for dark themes;
+6. saves with `MarkEdit.showSavePanel` as `<document name>-<theme>.html`. If this MarkEdit has no save panel, the HTML is copied to the clipboard.
 
-导出过程会调用 MarkEdit-preview 的 `window.MarkEditGetHtml(true)` 取得完整 HTML，然后：
+The PDF is not generated by the extension: open the exported HTML in a browser and `Cmd+P` → **Save as PDF**. If Chrome / Edge show **Background graphics**, keep it checked so page colors print.
 
-1. 在 `.markdown-body` 上写入当前主题的 `data-preview-theme`、解析后的 `data-theme-pack-tone`，深色主题再补一个 `data-theme-pack-mermaid-paint`（决定导出的图要不要重画）；
-2. 把主题包 CSS 追加到文档末尾，覆盖 MarkEdit-preview 的 GitHub base CSS；
-3. 把文档目录下的本地相对图片读成 base64 data URL（`MarkEdit.getFileObject`），让 HTML 尽量成为单文件；
-4. 追加导出页样式：屏幕端最大宽度 900px，打印端 A4、16mm/14mm 页边距、`print-color-adjust: exact`，代码块 `pre-wrap` 换行，表格/图片尽量不跨页；
-5. 用 `MarkEdit.showSavePanel` 保存为 `<文档名>-<主题>.html`。如果当前 MarkEdit 没有保存面板，则把 HTML 复制到剪贴板。
+Limits:
 
-PDF 不在扩展里生成，直接用浏览器打开导出的 HTML，`Cmd+P` → **存储为 PDF**。Chrome / Edge 的打印对话框如果显示「背景图形 / Background graphics」，请勾选；深色主题需要它才能把整页背景印出来。
+- Remote images keep their original URLs and are not downloaded; mermaid still depends on MarkEdit-preview's exported jsDelivr script, and fonts come from Google Fonts, so those need a network connection.
+- MarkEdit's own "File > Share > Export to PDF" and the external `PDF Export` extension use their own templates and do not read the preview theme CSS; use browser printing for themed PDFs.
 
-边界：
-
-- 远程图片保留原 URL，不会下载内联；mermaid 仍依赖 MarkEdit-preview 导出的 jsDelivr 脚本，需要联网。
-- 字体使用系统已有字体；Obsidianite 的 Rubik 没有内嵌，缺字体时会回退到系统无衬线字体。
-- MarkEdit 自带「文件 > 共享 > 导出到 PDF」和本仓库外部的 `PDF Export` 扩展都使用各自的模板，不会读取预览主题 CSS；主题化 PDF 请走浏览器打印。
-
-## settings.json 配置
+## settings.json
 
 ```json
 "extension.markeditThemePack": {
-  "theme": "obsidianite-bracket",
-  "autoFold": true,
-  "autoFoldLevel": 3,
+  "theme": "slate",
   "listFolding": true,
   "stickyTableHeader": true,
+  "loadWebFonts": true,
   "debug": false
 }
 ```
 
-- `theme`：`none`（默认，不套用）/ `its` / `maple-light` / `maple-dark` / `obsidianite` / `obsidianite-bracket`，作为没有状态文件时的初始主题。
-- `autoFold`、`autoFoldLevel`：只对 ITS 生效，保持原 ITS 插件的 H3 自动折叠行为。
-- `listFolding`：所有主题的列表折叠（hover 才显示三角）。
-- `stickyTableHeader`：长表格表头吸顶，默认 `true`；改成 `false` 会恢复 GitHub 的「表格自带横向滚动条、表头随页面滚走」行为。改完需重启 MarkEdit。
-- `debug`：写入 `Documents/debug/theme-pack-debug.json`，包含当前主题、计算后的背景色、标记尺寸、括号边框、任务框中心偏差等，便于微调。
+- `theme`: the initial theme when there is no state file. One of `none`, `atlas`, `meridian`, `signal`, `handbook`, `mono`, `repo`, `folio`, `journal`, `paper`, `scholar`, `linen`, `minimal`, `slate` (default), `editorial`, `pop`, `swiss`, `carbon`, `ember`, `nocturne`, `terminal`, `markdown-css`. An unknown id falls back to `slate`.
+- `listFolding`: hover-only fold triangles on nested lists, in every theme.
+- `stickyTableHeader`: sticky headers on long tables, default `true`; `false` restores GitHub's behavior (tables scroll sideways on their own, the header scrolls away). Restart MarkEdit after changing it.
+- `loadWebFonts`: request the active theme's Google Fonts, default `true`. `false` uses local fallbacks only.
+- `debug`: writes `Documents/debug/theme-pack-debug.json` with the current theme, tone, font URL and the computed pane and H1 styles, for fine-tuning.
 
-> 菜单选择会覆盖 `settings.json` 里的 `theme`。如果想让 settings 里的值生效，先删除 `.markedit-theme-pack.json`。
+> A menu choice overrides `theme` in `settings.json`. To make the settings value apply, delete `.markedit-theme-pack.json` first.
 
-## 开发文件
+## Development files
 
-| 文件 | 用途 |
+| File | Purpose |
 | --- | --- |
-| `../src/theme-pack-main.js` | 插件行为：菜单、主题切换、折叠、Maple hover 分支、持久化、debug |
-| `../src/theme-pack-themes.css` | Maple / Obsidianite / Brackets 的 scoped CSS |
-| `../src/its/markedit-theme-its-preview.js` | 原 ITS 插件源码；build 时提取其中的 ITS CSS。项目里保留，安装目录中的同名副本会被删除 |
-| `../scripts/build-theme-pack.js` | 拼接 CSS + JS，生成 `../dist/markedit-theme-pack.js` 并做语法检查；同时把 ITS 的 `prefers-color-scheme` 深色块改写成 `[data-theme-pack-tone="dark"]` |
-| `../scripts/install-theme-pack.sh` | 构建、安装、更新 extensions/settings，并清理旧 ITS 安装 |
-| `../pages/theme-pack-harness.html` | 带 GitHub base 与 mock MarkEdit 的浏览器联调页：主题按钮、折叠按钮，外加 highlight.js + mermaid（jsDelivr）渲染的代码块/diff/表格/时序图/流程图/状态图/饼图/引用/图片/脚注，尽量复现 MarkEdit-preview 的真实渲染链 |
-| `../pages/tone-check.html` | 六个面板（含 ITS 浅/深）直接写死 `data-theme-pack-tone`，不用启动 MarkEdit 就能核对代码块与 mermaid 的 tone 配色；「模拟深色宿主」复选框用来演示 `data-theme-pack-mermaid-paint` |
-| `../dist/markedit-theme-pack.js` | 生成的安装文件（不要直接改 CSS） |
+| `../src/theme-pack-main.js` | Plugin behavior: theme list, menus, switching, web fonts, folding, export, persistence, debug |
+| `../src/theme-pack-themes.css` | Shared behavior, tone palettes, the theme engine and all 21 themes, scoped to `[data-preview-theme]` |
+| `../scripts/build-theme-pack.js` | Inlines the CSS into the JS, writes `../dist/markedit-theme-pack.js` and syntax-checks it |
+| `../scripts/install-theme-pack.sh` | Builds, installs, updates extensions/settings and migrates 1.x settings |
+| `../pages/theme-pack-harness.html` | Browser test page with GitHub base and a mock MarkEdit: theme and fold buttons, plus highlight.js + mermaid (jsDelivr) rendering code, diff, tables, sequence/flow/state/pie diagrams, quotes, an image and footnotes, as close to MarkEdit-preview's real rendering as possible |
+| `../pages/tone-check.html` | One panel per theme with a fixed `data-theme-pack-tone`, to check every theme, code tokens and mermaid tone colors without MarkEdit |
+| `../dist/markedit-theme-pack.js` | Generated install file (do not edit its CSS directly) |
 
-CSS 全部限定在 `.markdown-body[data-preview-theme="..."]` 下，不会影响编辑器或其它扩展。
+All CSS is scoped to `.markdown-body[data-preview-theme="..."]` and does not affect the editor or other extensions.
 
-> **不要给 `.markdown-body` 本身设置 `position` / `display` / `min-height`。**
-> MarkEdit-preview 的覆盖模式依赖
-> `.markdown-body.overlay { position: absolute; inset: 0; display: block; z-index: 10000; }`。
-> 一旦在主题 CSS 里把 `position` 改成 `relative`，预览会被挤进普通文档流，菜单虽然显示“预览（覆盖）”，屏幕上却还是源码，看起来像切换失效。
+> **Do not set `position` / `display` / `min-height` on `.markdown-body` itself.**
+> MarkEdit-preview's overlay mode relies on
+> `.markdown-body.overlay { position: absolute; inset: 0; display: block; z-index: 10000; }`.
+> Changing `position` to `relative` in theme CSS pushes the preview into normal document flow: the menu says "Preview (overlay)" but the screen still shows source, so switching looks broken.
 
-## 已知边界
+## Known limits
 
-- 数字列表（`<ol>`）使用原生数字作为标记；装饰圆点/导轨只作用于无序列表（`<ul>`）。Brackets 的数字列表仍保留括号，但括号会放在数字右侧；折叠三角也按数字列表重新定位。
-- Maple 表格显式设置表头、单元格背景和文字颜色，避免宿主处于深色外观时 GitHub 深色表格变量透入；表头仍为主题绿色，偶数行使用主题底色混合。
-- 代码块 token 颜色按 `data-theme-pack-tone` 取值，不再按主题硬编码。背景是：MarkEdit-preview 在宿主为浅色外观时注入 GitHub 浅色 highlight.js 调色板，字符串（`#032f62`）和注释在深色预览背景上几乎不可读。深色 tone 用 GitHub Dark，Maple Dark / Obsidianite 再覆盖成各自主题色相；行内代码颜色不受影响。
-- mermaid 的配色只看宿主外观，不看主题：浅色宿主 + 深色主题会拿到淡紫底、深色文字的图，放在深色页面上接近一片黑。插件只在深色 tone 下用 `--mermaid-*` 重写 SVG 的常见元素（actor、node、cluster、edgeLabel、marker、message/loop/label 文本、lifeline、sequence number 圆圈等），文本换成更亮的主题前景色；便签改成低饱和琥珀底 + 琥珀字，不再用刺眼的纯黄块，并关闭 mermaid 的 drop-shadow 滤镜。**浅色主题一律不覆盖**，保留 mermaid 原生配色与 `classDef` 彩色节点——实测这套比按主题重画的效果更好；副作用是深色宿主 + 浅色主题时图仍是 mermaid 自己的深色版（图内自洽，只是与页面明暗不一致）。
-- Obsidianite/Brackets 的表格显式设置深色表面：表头是 7% accent 混合 `--ob-panel`，正文使用 `--ob-panel`，偶数行叠加 4% accent；表格内的行内代码用 10% accent 背景与单元格区分。这样不会让 GitHub 的浅色表格变量在深色主题里透出白底。
-- 表头吸顶开启时，表格从 GitHub base 的 `display:block; overflow:auto` 改回普通表格盒子（否则吸顶无效）。副作用是很宽的表格会撑宽页面、由页面横向滚动，而不是表格内部出现横向滚动条；不想要吸顶就把 `stickyTableHeader` 设为 `false`。表头贴顶位置已按面板 `padding-top` 反向补偿，表头分隔线也只保留一条（详见上一节）。
-- ITS 的标题自动折叠只属于 ITS；Maple/Obsidianite 只折叠列表，与之前的样张一致。
-- Maple 的 active 分支是 hover 行为；静态截图里的 active 行是用 demo 路径生成的。
-- Obsidianite 是深色主题，会同时设置页面 overscroll 背景；Maple 浅色/深色也会同步预览页背景。
-- 旧的独立 ITS 安装器已归档为 `../archive/install-legacy-its.sh`，默认拒绝执行；只有显式加 `--force` 才会重新安装，且会与主题包重复。正常使用主题包时不要运行它。主题包已内嵌 ITS，不再依赖安装目录里的 `markedit-theme-its-preview.js`。
-
-## 截图
-
-五套预设的样张（同一个 [`pages/obsidian-themes.html`](../pages/obsidian-themes.html) 文档，顶部可直接切换）：
-
-- [ITS](../previews/presets/theme-its.png)（样张固定浅色；插件内 ITS 跟随系统深浅色）
-- [Maple Light](../previews/presets/theme-maple-light.png)
-- [Maple Dark](../previews/presets/theme-maple-dark.png)
-- [Obsidianite](../previews/presets/theme-obsidianite.png)
-- [Obsidianite Brackets](../previews/presets/theme-obsidianite-bracket.png)
-- [Brackets 括号细节](../previews/details/theme-obsidianite-bracket-curve.png)
+- Ordered lists (`<ol>`) use native numbers as markers; the list fold triangle is placed further left to clear them.
+- Table header colors are set explicitly per theme, so GitHub's dark table variables do not leak in when the host is in dark appearance.
+- Code token colors come from `data-theme-pack-tone`, not from each theme. Background: MarkEdit-preview injects GitHub's light highlight.js palette when the host is light, and strings (`#032f62`) and comments are nearly unreadable on a dark preview. Inline code colors are not affected.
+- mermaid colors follow the host appearance, not the theme. The plugin rewrites common SVG elements (actor, node, cluster, edgeLabel, marker, message/loop/label text, lifelines, sequence-number circles) only on dark tones, and turns off mermaid's drop-shadow filter. **Light themes are never repainted**, which keeps mermaid's native palette and `classDef` colored nodes; the side effect is that a light theme on a dark host shows mermaid's dark diagrams.
+- With sticky headers on, tables go back from GitHub base's `display:block; overflow:auto` to a normal table box (sticky would not work otherwise). Very wide tables widen the page and the preview scrolls sideways instead of the table; set `stickyTableHeader` to `false` if you do not want sticky headers.
+- Every theme also paints the page overscroll surface while the overlay preview is active.
+- Themes are close recreations of markdown.style, not copies of its CSS; see "Fidelity to markdown.style" above.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Theme Pack — tone check</title>
@@ -24,26 +24,16 @@
   .hljs-built_in { color: #e36209; }
 
   body { margin: 0; background: #6b6b6b; }
-  .grid { display: grid; grid-template-columns: repeat(2, 620px); gap: 18px; padding: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, 620px); gap: 18px; padding: 18px; }
   .caption { background: #ffd54d; color: #111; font: 600 13px/1.4 sans-serif; padding: 4px 8px; }
+  .grid .markdown-body { height: 560px; overflow: auto; }
   .mermaid { margin: 12px 0; }
   .note { font: 13px/1.6 sans-serif; color: #fff; padding: 0 20px 14px; }
 
-  /* ITS paints no surface of its own: pre/table colors come from the host.
-     Emulate a dark host for the dark-tone ITS pane so the two ITS panels show
-     what MarkEdit actually looks like in each appearance. */
-  .markdown-body[data-preview-theme="its"][data-theme-pack-tone="dark"] pre,
-  .markdown-body[data-preview-theme="its"][data-theme-pack-tone="dark"] thead {
-    background: #161b22;
-  }
-
-  .markdown-body[data-preview-theme="its"][data-theme-pack-tone="dark"] :is(th, td) {
-    border-color: #30363d;
-  }
-
-  /* mermaid 的调色板只看宿主深浅色（MarkEdit-preview 就是这么初始化的）。这里用
-     #fx 作用域模拟它注入的 #mermaid-xxx 样式；主题包只在深色 tone 下用
-     !important 覆盖，浅色主题永远保留下面这套原生颜色。 */
+  /* mermaid's palette follows the host appearance only (that is how
+     MarkEdit-preview initializes it). The #fx scope stands in for the
+     #mermaid-xxx styles it injects; the theme pack overrides them with
+     !important on dark tones only, so light themes always keep these. */
   body[data-fixture-host="light"] #fx .actor { fill: #ececff; stroke: #9370db; stroke-width: 1; }
   body[data-fixture-host="light"] #fx text.actor > tspan { fill: #333333; stroke: none; }
   body[data-fixture-host="light"] #fx .messageText { fill: #333333; }
@@ -79,16 +69,17 @@
 </head>
 <body data-fixture-host="light">
 <p class="note">
-  每个面板写死一个 <code>data-theme-pack-tone</code>，用来在没有 MarkEdit 的情况下检查 tone 驱动的代码块与 mermaid 配色。
-  真实 mermaid 图由 MarkEdit-preview 渲染；这里的 SVG 只是按 mermaid v12 的类名手写的替身。
-  用法：<code>python3 -m http.server</code> 后打开 <code>/pages/tone-check.html</code>。
-  <label style="margin-left:12px"><input type="checkbox" id="host-toggle"> 宿主切到深色（mermaid 改用 dark 初始化：深色主题仍被主题包覆盖，浅色主题保留 mermaid 自己的颜色）</label>
+  One panel per theme, each with its <code>data-theme-pack-tone</code> fixed, so the tone-driven code and mermaid colors can be checked without MarkEdit.
+  Real mermaid diagrams are rendered by MarkEdit-preview; the SVG here is a hand-written stand-in using mermaid v12 class names.
+  Usage: run <code>python3 -m http.server</code> in the repository root, then open <code>/pages/tone-check.html</code>.
+  <label style="margin-left:12px"><input type="checkbox" id="host-toggle"> Switch the host to dark (mermaid initializes as dark: dark themes are still repainted by the pack, light themes keep mermaid's own colors)</label>
+  <label style="margin-left:12px"><input type="checkbox" id="fonts-toggle" checked> Load web fonts</label>
 </p>
 <div class="grid" id="grid"></div>
 <script>
-const CODE = `<pre><code class="hljs language-python"><span class="hljs-comment"># 计算斐波那契数列</span>
+const CODE = `<pre><code class="hljs language-python"><span class="hljs-comment"># Fibonacci sequence</span>
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">fib</span>(n: <span class="hljs-built_in">int</span>) -&gt; <span class="hljs-meta">str</span>:
-    <span class="hljs-string">"返回第 n 项，注意这里是字符串"</span>
+    <span class="hljs-string">"Return the nth term; note this is a string"</span>
     memo = {<span class="hljs-number">0</span>: <span class="hljs-number">1</span>}
     <span class="hljs-keyword">if</span> n <span class="hljs-operator">in</span> memo:
         <span class="hljs-keyword">return</span> memo[n]
@@ -98,12 +89,19 @@ const CODE = `<pre><code class="hljs language-python"><span class="hljs-comment"
 <span class="hljs-deletion">- removed line</span></code></pre>`;
 
 // 14 rows so the sticky header can actually be seen while scrolling.
-const TABLE = `<table><thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead><tbody>${
+const TABLE = `<table><thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead><tbody>${
   Array.from({ length: 14 }, (_, index) => {
     const n = index + 1;
-    return `<tr><td><code>column_${String(n).padStart(2, "0")}</code></td><td>${["int64", "string", "datetime", "json"][index % 4]}</td><td>第 ${n} 行：滚动时表头应停在面板顶部。</td></tr>`;
+    return `<tr><td><code>column_${String(n).padStart(2, "0")}</code></td><td>${["int64", "string", "datetime", "json"][index % 4]}</td><td>Row ${n}: the header should stay at the top of the panel while scrolling.</td></tr>`;
   }).join("")
 }</tbody></table>`;
+
+const PROSE = `<h1>Quarterly notes</h1>
+<p>Body text with <code>inline code</code>, <strong>bold</strong>, <em>italic</em> and a <a href="#">link</a>.</p>
+<h2>Second-level heading</h2>
+<ul><li>First point</li><li>Second point<ul><li>Nested point</li></ul></li></ul>
+<blockquote><p>A short quotation that should read clearly in every theme.</p></blockquote>
+<hr>`;
 
 // mermaid v12 with its default "neo" look emits an id-scoped stylesheet inside
 // the SVG (rect.actor + text.actor > tspan), so the fixture keeps its native
@@ -112,9 +110,9 @@ const TABLE = `<table><thead><tr><th>字段</th><th>类型</th><th>说明</th></
 const MERMAID = `<div class="mermaid"><svg id="fx" viewBox="0 0 460 210" width="460" height="210">
 <g class="actors">
   <rect class="actor actor-box" data-look="neo" x="10" y="4" width="110" height="34" rx="3"/>
-  <text class="actor actor-box" x="65" y="21" text-anchor="middle"><tspan x="65" dy="0">客户端</tspan></text>
+  <text class="actor actor-box" x="65" y="21" text-anchor="middle"><tspan x="65" dy="0">Client</tspan></text>
   <rect class="actor actor-box" data-look="neo" x="330" y="4" width="110" height="34" rx="3"/>
-  <text class="actor actor-box" x="385" y="21" text-anchor="middle"><tspan x="385" dy="0">服务端</tspan></text>
+  <text class="actor actor-box" x="385" y="21" text-anchor="middle"><tspan x="385" dy="0">Server</tspan></text>
 </g>
 <line class="actor-line" x1="65" y1="38" x2="65" y2="200" stroke-width="1.5" stroke-dasharray="3,3"/>
 <line class="actor-line" x1="385" y1="38" x2="385" y2="200" stroke-width="1.5" stroke-dasharray="3,3"/>
@@ -122,26 +120,51 @@ const MERMAID = `<div class="mermaid"><svg id="fx" viewBox="0 0 460 210" width="
 <text class="messageText" x="225" y="75" text-anchor="middle">POST /login</text>
 <path class="marker arrowhead" d="M0,0 L9,4.5 L0,9 z"/></g>
 <g class="message1"><line class="messageLine1" x1="385" y1="120" x2="65" y2="120" stroke-width="2" stroke-dasharray="3,3"/>
-<text class="messageText" x="225" y="115" text-anchor="middle">token 已签发</text></g>
+<text class="messageText" x="225" y="115" text-anchor="middle">token issued</text></g>
 <g class="note"><rect class="note" data-look="neo" width="150" height="30" x="60" y="160"/>
-<text class="noteText" x="135" y="180" text-anchor="middle"><tspan>便签文字</tspan></text></g>
+<text class="noteText" x="135" y="180" text-anchor="middle"><tspan>Note text</tspan></text></g>
 <circle class="sequenceNumber" cx="20" cy="80" r="9"/>
 <text class="sequenceNumber" x="20" y="84" text-anchor="middle">1</text>
 <g class="flow"><g class="node"><rect class="basic" data-look="neo" width="120" height="40" x="320" y="155"/>
-<foreignObject class="nodeLabel" x="320" y="155" width="120" height="40"><div xmlns="http://www.w3.org/1999/xhtml">流程节点</div></foreignObject></g>
+<foreignObject class="nodeLabel" x="320" y="155" width="120" height="40"><div xmlns="http://www.w3.org/1999/xhtml">Flow node</div></foreignObject></g>
 <path class="flowchart-link" d="M320 175 L250 175" stroke-width="1.5"/>
 <rect class="edgeLabelBackground" x="252" y="160" width="46" height="20"/>
-<foreignObject class="edgeLabel" x="252" y="160" width="46" height="20"><div xmlns="http://www.w3.org/1999/xhtml" class="label"><span>条件</span></div></foreignObject></g>
+<foreignObject class="edgeLabel" x="252" y="160" width="46" height="20"><div xmlns="http://www.w3.org/1999/xhtml" class="label"><span>If</span></div></foreignObject></g>
 </svg></div>`;
 
+// [id, tone, Google Fonts families] — mirrors THEMES in src/theme-pack-main.js.
 const PANES = [
-  ["its", "light"],
-  ["its", "dark"],
-  ["maple-light", "light"],
-  ["maple-dark", "dark"],
-  ["obsidianite", "dark"],
-  ["obsidianite-bracket", "dark"],
+  ["atlas", "light", ["Public+Sans:ital,wght@0,400;0,600;0,700;1,400"]],
+  ["meridian", "light", ["Manrope:wght@400;600;700;800"]],
+  ["signal", "light", ["DM+Sans:ital,wght@0,400;0,500;0,700;1,400"]],
+  ["handbook", "light", ["IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400", "IBM+Plex+Mono:wght@400;600"]],
+  ["mono", "light", ["IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400"]],
+  ["repo", "light", ["JetBrains+Mono:wght@400;700"]],
+  ["folio", "light", ["Fraunces:wght@400;600;700", "Libre+Baskerville:ital,wght@0,400;0,700;1,400"]],
+  ["journal", "light", ["Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400"]],
+  ["paper", "light", ["Lora:ital,wght@0,400;0,600;0,700;1,400", "Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400"]],
+  ["scholar", "light", ["EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400"]],
+  ["linen", "light", ["Karla:ital,wght@0,400;0,600;0,700;1,400"]],
+  ["minimal", "light", ["Inter:wght@400;500;600;700"]],
+  ["slate", "light", ["Inter:wght@400;500;600;700"]],
+  ["editorial", "light", ["Playfair+Display:ital,wght@0,700;0,900;1,400;1,700", "Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400"]],
+  ["pop", "light", ["Space+Grotesk:wght@500;700", "Work+Sans:ital,wght@0,400;0,600;0,700;1,400"]],
+  ["swiss", "light", ["Archivo:ital,wght@0,400;0,700;0,800;1,400"]],
+  ["carbon", "dark", ["Inter:wght@400;500;600;700", "JetBrains+Mono:wght@400;700"]],
+  ["ember", "dark", ["Figtree:ital,wght@0,400;0,600;0,700;1,400"]],
+  ["nocturne", "dark", ["Newsreader:ital,wght@0,400;0,500;0,600;1,400"]],
+  ["terminal", "dark", ["JetBrains+Mono:ital,wght@0,400;0,700;1,400"]],
+  ["markdown-css", "light", []],
 ];
+
+function loadFonts() {
+  const families = [...new Set(PANES.flatMap(([, , fonts]) => fonts))];
+  const link = document.createElement("link");
+  link.id = "tone-check-fonts";
+  link.rel = "stylesheet";
+  link.href = "https://fonts.googleapis.com/css2?" + families.map((family) => "family=" + family).join("&") + "&display=swap";
+  document.head.append(link);
+}
 
 async function main() {
   const source = await (await fetch("../dist/markedit-theme-pack.js")).text();
@@ -150,11 +173,11 @@ async function main() {
   const style = document.createElement("style");
   style.textContent = css;
   document.head.append(style);
+  loadFonts();
 
   const grid = document.getElementById("grid");
   for (const [theme, tone] of PANES) {
     const section = document.createElement("section");
-    section.style.background = tone === "dark" ? "#101418" : "#ffffff";
 
     const caption = document.createElement("div");
     caption.className = "caption";
@@ -168,8 +191,7 @@ async function main() {
     // long table below can be scrolled inside each panel.
     pane.setAttribute("data-theme-pack-table-sticky", "true");
     paintMermaid(pane, tone);
-    pane.innerHTML = `<h2>标题 Heading</h2><p>正文文字，包含 <code>inline code</code> 与 <a href="#">链接</a>。</p>`
-      + CODE + TABLE + MERMAID;
+    pane.innerHTML = PROSE + CODE + TABLE + MERMAID;
 
     section.append(caption, pane);
     grid.append(section);
@@ -180,7 +202,7 @@ async function main() {
 
 // Mirrors shouldPaintMermaid() in the plugin: only dark themes get the theme's
 // own diagram palette. Light themes always keep mermaid's native colors, which
-// is why the host switch below changes them but not the light panels.
+// is why the host switch changes them but not the dark panels.
 function paintMermaid(pane, tone) {
   if (tone === "dark") {
     pane.setAttribute("data-theme-pack-mermaid-paint", "true");
@@ -189,18 +211,16 @@ function paintMermaid(pane, tone) {
   }
 }
 
-function repaint() {
-  document.querySelectorAll("#grid .markdown-body").forEach((pane) => {
-    paintMermaid(pane, pane.getAttribute("data-theme-pack-tone"));
-  });
-}
-
 document.addEventListener("click", (event) => {
-  if (event.target?.id !== "host-toggle") {
-    return;
+  if (event.target?.id === "host-toggle") {
+    document.body.dataset.fixtureHost = event.target.checked ? "dark" : "light";
   }
-  document.body.dataset.fixtureHost = event.target.checked ? "dark" : "light";
-  repaint();
+  if (event.target?.id === "fonts-toggle") {
+    const link = document.getElementById("tone-check-fonts");
+    if (link) {
+      link.disabled = !event.target.checked;
+    }
+  }
 });
 
 main().catch((error) => {

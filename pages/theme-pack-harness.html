@@ -1217,7 +1217,7 @@
 
 <template id="sample">
   <h1 id="explore-the-universe">Explore The Universe</h1>
-  <p>This is a rendered preview harness with the same GitHub base styles MarkEdit-preview uses. The H3 sections start folded.</p>
+  <p>This is a rendered preview harness with the same GitHub base styles MarkEdit-preview uses. Every heading section can be folded from its triangle or the Folding Levels buttons.</p>
 
   <ul>
     <li><a href="#stories">Stories</a>
@@ -1321,12 +1321,12 @@ console.log(foo(5));
   </ol>
 
   <h2 id="rich-blocks">Rich blocks</h2>
-  <p>这一节专门用来检查 tone 驱动的派生配色：代码块 token、diff 增删行、mermaid 图表。行内 <code>inline code</code>、<strong>粗体</strong>、<em>斜体</em>、<del>删除线</del> 与 <a href="#stories">内部链接</a> 也一起放在这里<sup id="fnref-1"><a href="#fn-1">[1]</a></sup>。</p>
+  <p>This section checks the tone-driven colors: code tokens, diff lines and mermaid diagrams. Inline <code>inline code</code>, <strong>bold</strong>, <em>italic</em>, <del>strikethrough</del>, <mark>highlighted text</mark>, <kbd>Cmd</kbd> + <kbd>P</kbd> and an <a href="#stories">internal link</a> sit here too<sup id="fnref-1"><a href="#fn-1">[1]</a></sup>.</p>
 
-  <h3 id="code-python">Python：字符串与注释是重点</h3>
-  <pre><code class="language-python"># 计算斐波那契数列：深色主题下这行注释必须还能读
+  <h3 id="code-python">Python: strings and comments matter most</h3>
+  <pre><code class="language-python"># Fibonacci: this comment must stay readable on dark themes
 def fib(n: int) -&gt; str:
-    """返回第 n 项，docstring 也是字符串色。"""
+    """Return the nth term; the docstring uses the string color too."""
     memo = {0: 1, 1: 1}
     if n in memo:
         return memo[n]
@@ -1340,7 +1340,7 @@ class Cache(dict):
         return len(self)
 </code></pre>
 
-  <h3 id="code-diff">Diff：增删行底色</h3>
+  <h3 id="code-diff">Diff: added and removed lines</h3>
   <pre><code class="language-diff">--- a/src/theme-pack-main.js
 +++ b/src/theme-pack-main.js
 @@ -520,8 +563,11 @@
@@ -1356,52 +1356,53 @@ class Cache(dict):
   <h3 id="code-json">JSON / Bash</h3>
   <pre><code class="language-json">{
   "extension.markeditThemePack": {
-    "theme": "obsidianite",
-    "autoFold": true,
-    "autoFoldLevel": 3,
+    "theme": "atlas",
+    "listFolding": true,
+    "stickyTableHeader": true,
+    "loadWebFonts": true,
     "debug": false
   }
 }
 </code></pre>
-  <pre><code class="language-bash">cd markedit-preview-theme-pack   # 或你的本地目录名
+  <pre><code class="language-bash">cd markedit-preview-themes      # or your local directory name
 ./scripts/install-theme-pack.sh
-python3 -m http.server 8931      # 然后打开 pages/theme-pack-harness.html
+python3 -m http.server 8931      # then open pages/theme-pack-harness.html
 </code></pre>
 
-  <h3 id="table-rich">表格：对齐、行内代码、长文本</h3>
+  <h3 id="table-rich">Table: alignment, inline code, long text</h3>
   <table>
     <thead>
-      <tr><th>字段</th><th align="left">类型</th><th align="center">可空</th><th align="right">默认值</th><th>说明</th></tr>
+      <tr><th>Field</th><th align="left">Type</th><th align="center">Nullable</th><th align="right">Default</th><th>Notes</th></tr>
     </thead>
     <tbody>
-      <tr><td><code>uid</code></td><td align="left">int64</td><td align="center">否</td><td align="right">0</td><td>用户标识，主键的一部分，跨租户唯一。</td></tr>
-      <tr><td><code>token</code></td><td align="left">varchar(256)</td><td align="center">是</td><td align="right">NULL</td><td>访问令牌；轮换后旧令牌立即失效，不需要再查缓存。</td></tr>
-      <tr><td><code>expired_at</code></td><td align="left">datetime</td><td align="center">否</td><td align="right"><code>CURRENT_TIMESTAMP</code></td><td>过期时间，写入时按 UTC 存储，展示层再转成本地时区。</td></tr>
-      <tr><td><code>extra</code></td><td align="left">json</td><td align="center">是</td><td align="right">{}</td><td>预留字段，放 <code>{"source": "im"}</code> 这类小对象。</td></tr>
+      <tr><td><code>uid</code></td><td align="left">int64</td><td align="center">No</td><td align="right">0</td><td>User id; part of the primary key and unique across tenants.</td></tr>
+      <tr><td><code>token</code></td><td align="left">varchar(256)</td><td align="center">Yes</td><td align="right">NULL</td><td>Access token; a rotated token is invalid at once, with no cache lookup.</td></tr>
+      <tr><td><code>expired_at</code></td><td align="left">datetime</td><td align="center">No</td><td align="right"><code>CURRENT_TIMESTAMP</code></td><td>Expiry time, stored in UTC and converted to local time for display.</td></tr>
+      <tr><td><code>extra</code></td><td align="left">json</td><td align="center">Yes</td><td align="right">{}</td><td>Spare field for small objects such as <code>{"source": "im"}</code>.</td></tr>
     </tbody>
   </table>
 
-  <h3 id="mermaid-sequence">Mermaid：时序图（autonumber + note）</h3>
+  <h3 id="mermaid-sequence">Mermaid: sequence diagram (autonumber + note)</h3>
   <div class="mermaid">
 sequenceDiagram
     autonumber
-    participant C as 客户端
-    participant S as 服务端
+    participant C as Client
+    participant S as Server
     C-&gt;&gt;S: POST /login
-    Note over C,S: 便签文字在深色主题里不应刺眼
+    Note over C,S: Note text should not glare on dark themes
     S--&gt;&gt;C: 200 OK (token)
     C-&gt;&gt;S: GET /me (Bearer token)
-    S--&gt;&gt;C: 401 已过期
+    S--&gt;&gt;C: 401 Expired
   </div>
 
-  <h3 id="mermaid-flow">Mermaid：流程图（含 classDef 彩色节点）</h3>
+  <h3 id="mermaid-flow">Mermaid: flowchart (with classDef colored nodes)</h3>
   <div class="mermaid">
 flowchart TD
-    A[读取 Markdown] --&gt; B{是否有主题?}
-    B --&gt;|是| C[套用主题 CSS]
-    B --&gt;|否| D[GitHub base]
-    C --&gt; E[解析 tone]
-    E --&gt; F[代码块 / mermaid 调色板]
+    A[Read Markdown] --&gt; B{Theme selected?}
+    B --&gt;|Yes| C[Apply theme CSS]
+    B --&gt;|No| D[GitHub base]
+    C --&gt; E[Resolve tone]
+    E --&gt; F[Code / mermaid palette]
     D --&gt; F
     classDef hot fill:#f96,stroke:#333,stroke-width:2px
     classDef cool fill:#6cf,stroke:#234
@@ -1409,46 +1410,46 @@ flowchart TD
     class D cool
   </div>
 
-  <h3 id="mermaid-state">Mermaid：状态图与饼图</h3>
+  <h3 id="mermaid-state">Mermaid: state diagram and pie chart</h3>
   <div class="mermaid">
 stateDiagram-v2
-    [*] --&gt; 草稿
-    草稿 --&gt; 待审: 提交
-    待审 --&gt; 已发布: 通过
-    待审 --&gt; 草稿: 退回
-    已发布 --&gt; [*]
+    [*] --&gt; Draft
+    Draft --&gt; Review: Submit
+    Review --&gt; Published: Approve
+    Review --&gt; Draft: Send back
+    Published --&gt; [*]
   </div>
   <div class="mermaid">
 pie showData
-    title 主题使用占比
-    "ITS" : 42
-    "Maple" : 31
-    "Obsidianite" : 27
+    title Theme usage
+    "Reports" : 42
+    "Papers and books" : 31
+    "Dark" : 27
   </div>
 
-  <h2 id="long-table-section">长表格（表头吸顶）</h2>
-  <p>向下滚动这一节：sticky 打开时表头会一直停在预览区顶部；把 <code>settings.json</code> 里的 <code>stickyTableHeader</code> 设为 <code>false</code> 并重启 MarkEdit，表头就会跟着滚走。行数可由表格上的 <code>data-rows</code> 调整。</p>
+  <h2 id="long-table-section">Long table (sticky header)</h2>
+  <p>Scroll through this section: with sticky headers on, the header row stays pinned to the top of the preview. Set <code>stickyTableHeader</code> to <code>false</code> in <code>settings.json</code> and restart MarkEdit to let it scroll away. The row count comes from the table's <code>data-rows</code>.</p>
   <table id="long-table" data-rows="30"></table>
 
-  <h3 id="quotes">引用、嵌套与折叠块</h3>
+  <h3 id="quotes">Quotes, nesting and details</h3>
   <blockquote>
-    <p>外层引用：深色主题下引用条与正文都要保持对比。</p>
-    <blockquote><p>嵌套引用，里面还有 <code>inline code</code>。</p></blockquote>
+    <p>Outer quote: the quote bar and text must keep their contrast on dark themes.</p>
+    <blockquote><p>Nested quote, with some <code>inline code</code> inside.</p></blockquote>
   </blockquote>
   <details>
-    <summary>展开看一段被折叠的内容</summary>
-    <p><code>details</code> 在预览里是原生 HTML，主题不应该把它撑坏。</p>
+    <summary>Open to see folded content</summary>
+    <p><code>details</code> is native HTML in the preview; themes should not break it.</p>
   </details>
 
-  <h3 id="image">图片</h3>
-  <p>相对路径图片，用来验证导出时的 base64 内联链路：</p>
-  <p><img src="../previews/presets/theme-maple-light.png" alt="Maple Light 样张" width="520"></p>
+  <h3 id="image">Image</h3>
+  <p>A relative-path image, used to check the base64 inlining during export:</p>
+  <p><img src="sample-image.svg" alt="Sample image" width="520"></p>
 
-  <h2 id="footnote">脚注</h2>
-  <p id="fn-1">[1] 脚注回到<a href="#fnref-1">正文</a>。这一节本身也是 H2，用来验证长文档里的折叠层级。</p>
+  <h2 id="footnote">Footnotes</h2>
+  <p id="fn-1">[1] The footnote links back to the <a href="#fnref-1">text</a>. This section is an H2 too, to check fold levels in a long document.</p>
 
   <hr>
-  <p class="harness-note">Harness only. The real plugin runs in MarkEdit and styles `.markdown-body[data-preview-theme]`. hljs / mermaid 走 jsDelivr，离线时代码块没有 token、mermaid 会显示原始源码。</p>
+  <p class="harness-note">Harness only. The real plugin runs in MarkEdit and styles <code>.markdown-body[data-preview-theme]</code>. highlight.js, mermaid and the web fonts load from CDNs; offline, code blocks have no tokens and mermaid shows its raw source.</p>
 </template>
 
 <article class="markdown-body overlay" id="pane"></article>
@@ -1458,7 +1459,7 @@ pie showData
   const sample = document.getElementById('sample');
 
   document.getElementById('host-note').textContent =
-    '宿主外观：' + window.__harnessHost + '（?host=light|dark 可固定，与 MarkEdit 当前系统外观保持一致）';
+    'Host appearance: ' + window.__harnessHost + ' (pin it with ?host=light|dark to match MarkEdit\'s system appearance; pick a starting theme with ?theme=<id>)';
 
   function renderPane() {
     pane.replaceChildren(sample.content.cloneNode(true));
@@ -1476,15 +1477,15 @@ pie showData
       return;
     }
     const rows = Number(table.dataset.rows || 30);
-    const head = ['字段', '类型', '必填', '默认值', '说明'];
+    const head = ['Field', 'Type', 'Required', 'Default', 'Notes'];
     const body = Array.from({ length: rows }, (_, index) => {
       const n = index + 1;
       return `<tr>`
         + `<td><code>column_${String(n).padStart(2, '0')}</code></td>`
         + `<td>${LONG_TABLE_TYPES[index % LONG_TABLE_TYPES.length]}</td>`
-        + `<td>${index % 3 === 0 ? '否' : '是'}</td>`
+        + `<td>${index % 3 === 0 ? 'No' : 'Yes'}</td>`
         + `<td>${index % 4 === 0 ? 'NULL' : '0'}</td>`
-        + `<td>第 ${n} 行说明：滚动到这一行时，表头应该仍然停在预览区顶部。</td>`
+        + `<td>Row ${n}: when you scroll to this row, the header should still be pinned to the top of the preview.</td>`
         + `</tr>`;
     }).join('');
     table.innerHTML = `<thead><tr>${head.map((title) => `<th>${title}</th>`).join('')}</tr></thead><tbody>${body}</tbody>`;
@@ -1521,10 +1522,11 @@ pie showData
   const mockMarkEdit = {
     userSettings: {
       'extension.markeditThemePack': {
-        theme: 'its',
-        autoFold: true,
-        autoFoldLevel: 3,
+        // ?theme=<id> picks the starting theme, exactly like settings.json.
+        theme: new URLSearchParams(location.search).get('theme') || 'slate',
         listFolding: true,
+        stickyTableHeader: true,
+        loadWebFonts: true,
         debug: false,
       },
     },
@@ -1604,48 +1606,35 @@ pie showData
     .then((source) => {
       const run = new Function('MarkEdit', 'require', source);
       run(mockMarkEdit, () => ({}));
-      const requested = new URLSearchParams(location.search).get('theme');
-      if (requested) {
-        const labels = {
-          its: 'ITS',
-          'maple-light': 'Maple Light',
-          'maple-dark': 'Maple Dark',
-          obsidianite: 'Obsidianite',
-          'obsidianite-bracket': 'Obsidianite Brackets',
-        };
-        setTimeout(() => {
-          window.__themePackButtons?.[labels[requested]]?.click();
-        }, 80);
-      }
     })
     .catch((error) => console.error('Failed to load plugin', error));
 
   document.getElementById('rerender').addEventListener('click', renderPane);
   document.getElementById('expand-all').addEventListener('click', () => {
-    pane.querySelectorAll('.its-heading-fold').forEach((button) => {
-      const section = button.dataset.itsSection && document.getElementById(button.dataset.itsSection);
+    pane.querySelectorAll('.tp-heading-fold').forEach((button) => {
+      const section = button.dataset.foldSection && document.getElementById(button.dataset.foldSection);
       if (section && section.hidden) {
         button.click();
       }
     });
   });
   document.getElementById('collapse-all').addEventListener('click', () => {
-    pane.querySelectorAll('.its-heading-fold').forEach((button) => {
-      const section = button.dataset.itsSection && document.getElementById(button.dataset.itsSection);
+    pane.querySelectorAll('.tp-heading-fold').forEach((button) => {
+      const section = button.dataset.foldSection && document.getElementById(button.dataset.foldSection);
       if (section && !section.hidden) {
         button.click();
       }
     });
   });
   document.getElementById('expand-lists').addEventListener('click', () => {
-    pane.querySelectorAll('.its-list-fold').forEach((button) => {
+    pane.querySelectorAll('.tp-list-fold').forEach((button) => {
       if (button.getAttribute('aria-expanded') === 'false') {
         button.click();
       }
     });
   });
   document.getElementById('collapse-lists').addEventListener('click', () => {
-    pane.querySelectorAll('.its-list-fold').forEach((button) => {
+    pane.querySelectorAll('.tp-list-fold').forEach((button) => {
       if (button.getAttribute('aria-expanded') === 'true') {
         button.click();
       }

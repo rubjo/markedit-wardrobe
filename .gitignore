@@ -2,5 +2,5 @@
 node_modules/
 *.log
 
-# 本地测试文件，不纳入仓库
+# Local test file, not part of the repository
 test.md

@@ -1,11 +1,26 @@
 /* ==========================================================================
-   MarkEdit Preview Theme Pack — Maple / Obsidianite
-   All rules are scoped to .markdown-body[data-preview-theme="..."].
-   The ITS theme CSS is generated from the original ITS plugin and inserted
-   before this block by build-theme-pack.js.
+   MarkEdit Preview Theme Pack — theme CSS
+   All rules are scoped to .markdown-body[data-preview-theme="..."], so the
+   "Default (no theme)" option, which removes that attribute, hands the preview
+   back to MarkEdit-preview's GitHub base untouched.
+
+   Structure
+     1. Behavior shared by every theme (sticky headers, folding, surface)
+     2. Tone-driven palettes (code tokens, mermaid, dark-theme printing)
+     3. The theme engine: one set of element rules driven by --t-* variables
+     4. Themes: each sets variables, then adds its few distinctive rules
+     5. Fenced-code tokens and mermaid repainting (read the tone palettes)
+
+   Theme sources
+     - Atlas … Terminal: recreated from the published specifications of the
+       twenty markdown.style themes (https://markdown.style/themes,
+       Apache-2.0): fonts, colours, base size, line height, measure and the
+       distinctive details each theme page describes.
+     - Markdown CSS: after simonlc/Markdown-CSS
+       (https://github.com/simonlc/Markdown-CSS, Unlicense).
    ========================================================================== */
 
-/* ---------- shared preview surface ---------- */
+/* ---------- 1. shared behavior ---------- */
 /* Important: never set position/display/min-height on .markdown-body itself.
    MarkEdit-preview implements overlay mode with
    .markdown-body.overlay { position: absolute; inset: 0; display: block; z-index: 10000; }
@@ -14,19 +29,14 @@
   box-sizing: border-box;
 }
 
-.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6) {
-  border-bottom: 0 !important;
-}
-
-.markdown-body[data-preview-theme] li.is-collapsed > ul {
+.markdown-body[data-preview-theme] li.is-collapsed > :is(ul, ol) {
   display: none;
 }
 
-/* ---------- sticky table headers (behavior, not theming) ---------- */
-/* Keyed on its own attribute so long tables keep their header row even in the
-   默认（不套用） mode and under someone else's theme. :where() keeps the
-   specificity down to the attribute alone, so every theme's own header rule
-   still wins on colors. */
+/* Sticky table headers (behavior, not theming). Keyed on its own attribute so
+   long tables keep their header row even in the "Default (no theme)" mode and
+   under someone else's theme. :where() keeps the specificity down to the
+   attribute alone, so every theme's own header rule still wins on colors. */
 .markdown-body[data-theme-pack-table-sticky] :where(thead th) {
   position: sticky;
   /* Negative of the scrolling pane's padding-top, written by the plugin; 0 in
@@ -34,32 +44,26 @@
   top: var(--theme-pack-sticky-top, 0px);
   z-index: 3;
   /* Same fallback chain GitHub's own stylesheet uses: canvas follows the
-     current color-scheme, so a stuck header stays opaque in either appearance.
-     The text color is deliberately left alone and keeps inheriting. */
+     current color-scheme, so a stuck header stays opaque in either appearance. */
   background-color: var(--bgColor-muted, var(--color-bg-subtle, canvas));
   box-shadow: inset 0 -1px 0 var(--borderColor-default, var(--color-border-default, ButtonBorder));
 }
 
 /* GitHub base turns every table into its own scroll container
    (display:block + width:fit-content + overflow:auto). A sticky cell then
-   sticks to that container, i.e. nothing happens while the page scrolls, so the
-   normal table box has to come back first. Trade-off: a very wide table widens
-   the page instead of getting its own horizontal scrollbar; setting
-   "stickyTableHeader": false restores GitHub's behavior. */
+   sticks to that container, so the normal table box has to come back first.
+   Trade-off: a very wide table widens the page instead of getting its own
+   horizontal scrollbar; "stickyTableHeader": false restores GitHub's behavior. */
 .markdown-body[data-theme-pack-table-sticky] :where(table) {
   display: table;
-  /* auto keeps GitHub's shrink-to-fit look for narrow tables; our own themes
-     set width:100% with a more specific rule. */
   width: auto;
   max-width: 100%;
   overflow: visible;
 }
 
-/* The stuck header is drawn with the inner shadow above, so the real border
-   between the header and the first row has to go — otherwise the two sit one
-   pixel apart and the divider reads as a double line. !important is needed
-   because every theme restates the full "border" shorthand later in this file,
-   which would otherwise win over the :where() rule above. */
+/* The stuck header draws its divider with the inset shadow above, so the real
+   border between header and first row has to go, or the two read as a double
+   line. !important because themes restate the full "border" shorthand. */
 .markdown-body[data-theme-pack-table-sticky] :where(thead th) {
   border-bottom: 0 !important;
 }
@@ -68,43 +72,22 @@
   border-top: 0 !important;
 }
 
-/* Heading sections are foldable in every theme. Non-ITS themes keep their
-   original layout while expanded, and use the Fold Levels menu (their heading
-   fold triangles stay hidden). */
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) .its-section-content {
+/* Heading sections are foldable in every theme. The section wrapper is
+   layout-neutral while expanded. */
+.markdown-body[data-preview-theme] .tp-section-content {
   display: contents;
 }
 
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) .its-section-content[hidden] {
+.markdown-body[data-preview-theme] .tp-section-content[hidden] {
   display: none;
 }
 
-/* Heading fold triangles: hidden by default, revealed when the heading row
-   is hovered/focused. An invisible 32px strip on the left of every heading
-   keeps the row hovered while the pointer travels from the text to the
-   triangle; the button also has an 8px click halo. */
-.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6)::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -32px;
-  display: block;
-  width: 32px;
-  pointer-events: auto;
-}
-
-.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6) > .its-heading-fold::after {
-  content: "";
-  position: absolute;
-  inset: -8px;
-}
-
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) :is(h1, h2, h3, h4, h5, h6) > .its-heading-fold {
+/* Fold triangles (headings and lists): hidden until the row is hovered or
+   focused. The button's ::after halo reaches back to the text, so the row
+   stays hovered while the pointer travels to the triangle. */
+.markdown-body[data-preview-theme] .tp-fold {
   position: absolute;
   z-index: 2;
-  top: calc(0.59em - 7px);
-  left: -20px;
   display: grid;
   place-items: center;
   width: 14px;
@@ -113,7 +96,7 @@
   border: 0;
   border-radius: 3px;
   background: transparent;
-  color: var(--ob-muted, var(--mp-muted));
+  color: var(--t-muted);
   font-size: inherit;
   line-height: 1;
   cursor: pointer;
@@ -122,7 +105,7 @@
   transition: color 0.15s ease, opacity 0.15s ease;
 }
 
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) :is(h1, h2, h3, h4, h5, h6) > .its-heading-fold::before {
+.markdown-body[data-preview-theme] .tp-fold::before {
   content: "";
   width: 0;
   height: 0;
@@ -132,80 +115,71 @@
   transform-origin: 35% 50%;
 }
 
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) :is(h1, h2, h3, h4, h5, h6) > .its-heading-fold[aria-expanded="true"]::before {
+.markdown-body[data-preview-theme] .tp-fold::after {
+  content: "";
+  position: absolute;
+  inset: -8px -16px -8px -8px;
+}
+
+.markdown-body[data-preview-theme] .tp-fold[aria-expanded="true"]::before {
   transform: rotate(90deg);
 }
 
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) :is(h1, h2, h3, h4, h5, h6) > .its-heading-fold:hover {
-  color: var(--ob-accent, var(--mp-accent));
+.markdown-body[data-preview-theme] .tp-fold:hover {
+  color: var(--t-accent);
 }
 
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) :is(h1, h2, h3, h4, h5, h6):hover > .its-heading-fold:not(:disabled),
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) :is(h1, h2, h3, h4, h5, h6):focus-within > .its-heading-fold:not(:disabled),
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) .its-heading-fold:focus-visible {
+.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6) > .tp-heading-fold {
+  top: calc(var(--t-heading-lh) * 0.5em - 7px);
+  left: -22px;
+}
+
+.markdown-body[data-preview-theme] li > .tp-list-fold {
+  top: calc(var(--t-lh) * 0.5em - 7px);
+  left: -2.3em;
+}
+
+.markdown-body[data-preview-theme] ol > li > .tp-list-fold {
+  left: -2.9em;
+}
+
+.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6):hover > .tp-heading-fold:not(:disabled),
+.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6):focus-within > .tp-heading-fold:not(:disabled),
+.markdown-body[data-preview-theme] li:hover:not(:has(li:hover)) > .tp-list-fold,
+.markdown-body[data-preview-theme] li:focus-within > .tp-list-fold,
+.markdown-body[data-preview-theme] .tp-fold:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }
 
-.markdown-body[data-preview-theme]:not([data-preview-theme="its"]) .its-heading-fold:disabled {
+.markdown-body[data-preview-theme] .tp-fold:disabled {
   opacity: 0;
   pointer-events: none;
 }
 
 @media (hover: none) {
-  .markdown-body[data-preview-theme]:not([data-preview-theme="its"]) :is(h1, h2, h3, h4, h5, h6) > .its-heading-fold:not(:disabled) {
+  .markdown-body[data-preview-theme] .tp-fold:not(:disabled) {
     opacity: 1;
     pointer-events: auto;
   }
 }
 
-/* ITS heading triangles are hover-only too. */
-.markdown-body[data-preview-theme="its"] :is(h1, h2, h3, h4, h5, h6) > .its-heading-fold:not(:disabled) {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+/* Page / overscroll surface, only while the overlay preview is active. The
+   plugin writes the tone as the attribute value and the theme background as
+   --theme-pack-surface-bg on <html>. */
+html[data-theme-pack-surface],
+body[data-theme-pack-surface] {
+  background: var(--theme-pack-surface-bg, canvas) !important;
 }
 
-.markdown-body[data-preview-theme="its"] :is(h1, h2, h3, h4, h5, h6):hover > .its-heading-fold:not(:disabled),
-.markdown-body[data-preview-theme="its"] :is(h1, h2, h3, h4, h5, h6):focus-within > .its-heading-fold:not(:disabled),
-.markdown-body[data-preview-theme="its"] .its-heading-fold:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (hover: none) {
-  .markdown-body[data-preview-theme="its"] :is(h1, h2, h3, h4, h5, h6) > .its-heading-fold:not(:disabled) {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
-/* Dark overscroll / page surface, only while the overlay preview is active. */
-html[data-theme-pack-surface="maple-light"],
-body[data-theme-pack-surface="maple-light"] {
-  background: #fbf8f3 !important;
-}
-
-html[data-theme-pack-surface="maple-dark"],
-body[data-theme-pack-surface="maple-dark"] {
-  background: #0d0f11 !important;
+html[data-theme-pack-surface="dark"],
+body[data-theme-pack-surface="dark"] {
   color-scheme: dark;
 }
 
-html[data-theme-pack-surface="obsidianite"],
-body[data-theme-pack-surface="obsidianite"],
-html[data-theme-pack-surface="obsidianite-bracket"],
-body[data-theme-pack-surface="obsidianite-bracket"] {
-  background: #100e17 !important;
-  color-scheme: dark;
-}
-
-/* ==========================================================================
-   Tone-driven palettes
-   The preview tone is written to .markdown-body[data-theme-pack-tone] by the
-   plugin. Light is the fallback; dark overrides it, and individual themes can
-   override the generic dark palette afterwards.
-   ========================================================================== */
+/* ---------- 2. tone-driven palettes ---------- */
+/* The resolved tone is written to .markdown-body[data-theme-pack-tone]. Light
+   is the fallback; dark overrides it; a theme can override either afterwards. */
 .markdown-body[data-preview-theme] {
   --code-fg: #24292e;
   --code-keyword: #d73a49;
@@ -248,949 +222,786 @@ body[data-theme-pack-surface="obsidianite-bracket"] {
   --code-addition-bg: rgba(63, 185, 80, 0.15);
   --code-deletion: #ffd8d3;
   --code-deletion-bg: rgba(248, 81, 73, 0.15);
-  --mermaid-text: #c9d1d9;
-  --mermaid-panel: #0d1117;
-  --mermaid-panel-strong: #161b22;
-  --mermaid-border: #30363d;
-  --mermaid-line: #8b949e;
-  --mermaid-accent: #58a6ff;
-  --mermaid-cluster: rgba(88, 166, 255, 0.08);
-  --mermaid-note-bg: rgba(210, 153, 34, 0.12);
-  --mermaid-note-border: rgba(210, 153, 34, 0.35);
-  --mermaid-note-text: #e3b341;
+  /* Dark diagrams are painted from the theme's own colors. */
+  --mermaid-text: var(--t-text);
+  --mermaid-panel: var(--t-bg);
+  --mermaid-panel-strong: var(--t-code-bg);
+  --mermaid-border: var(--t-border-strong);
+  --mermaid-line: var(--t-muted);
+  --mermaid-accent: var(--t-accent);
+  --mermaid-cluster: color-mix(in srgb, var(--t-accent) 8%, transparent);
+  --mermaid-note-bg: color-mix(in srgb, var(--t-accent) 14%, transparent);
+  --mermaid-note-border: color-mix(in srgb, var(--t-accent) 40%, transparent);
+  --mermaid-note-text: var(--t-accent);
 }
 
-.markdown-body[data-preview-theme="its"] {
-  --mermaid-text: #333333;
-  --mermaid-panel: #ffffff;
-  --mermaid-panel-strong: #f6f8fa;
-  --mermaid-border: #c9d8ee;
-  --mermaid-line: #6f7780;
-  --mermaid-accent: #8a282c;
-  --mermaid-cluster: rgba(201, 216, 238, 0.25);
-  --mermaid-note-bg: rgba(255, 245, 173, 0.85);
-  --mermaid-note-border: #f0d85a;
-  --mermaid-note-text: #333333;
+/* ---------- 3. theme engine ---------- */
+.markdown-body[data-preview-theme] {
+  /* Defaults; every theme overrides most of these. */
+  --t-bg: #ffffff;
+  --t-text: #1f2328;
+  --t-heading: var(--t-text);
+  --t-accent: #0969da;
+  --t-link: var(--t-accent);
+  --t-code-bg: #f6f8fa;
+  --t-code-fg: var(--t-text);
+  --t-muted: color-mix(in srgb, var(--t-text) 62%, var(--t-bg));
+  --t-border: color-mix(in srgb, var(--t-text) 16%, var(--t-bg));
+  --t-border-strong: color-mix(in srgb, var(--t-text) 34%, var(--t-bg));
+  --t-font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --t-font-heading: var(--t-font-body);
+  --t-font-code: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --t-size: 16px;
+  --t-lh: 1.6;
+  --t-measure: 42em;
+  --t-radius: 4px;
+  --t-heading-weight: 700;
+  --t-heading-lh: 1.25;
+  --t-table-head-bg: var(--t-code-bg);
+  --t-table-head-fg: var(--t-heading);
+  --t-zebra: transparent;
+  --t-quote-border: var(--t-border-strong);
+  --t-quote-fg: var(--t-muted);
+  --t-quote-bg: transparent;
+
+  /* Point GitHub's own variables at the theme, so anything the engine does not
+     restyle (footnotes, alerts, kbd, details) still follows the theme. */
+  --fgColor-default: var(--t-text);
+  --fgColor-muted: var(--t-muted);
+  --fgColor-accent: var(--t-link);
+  --bgColor-default: var(--t-bg);
+  --bgColor-muted: var(--t-code-bg);
+  --bgColor-neutral-muted: var(--t-code-bg);
+  --borderColor-default: var(--t-border);
+  --borderColor-muted: var(--t-border);
+  --color-fg-default: var(--t-text);
+  --color-fg-muted: var(--t-muted);
+  --color-accent-fg: var(--t-link);
+  --color-canvas-default: var(--t-bg);
+  --color-canvas-subtle: var(--t-code-bg);
+  --color-border-default: var(--t-border);
+  --color-border-muted: var(--t-border);
+
+  padding: 40px 40px 72px !important;
+  background: var(--t-bg);
+  color: var(--t-text);
+  font-family: var(--t-font-body);
+  font-size: var(--t-size);
+  line-height: var(--t-lh);
+  -webkit-font-smoothing: antialiased;
 }
 
-.markdown-body[data-preview-theme="its"][data-theme-pack-tone="dark"] {
-  --mermaid-text: #c8ced8;
-  --mermaid-panel: #101418;
-  --mermaid-panel-strong: #161b22;
-  --mermaid-border: #3a4b66;
-  --mermaid-line: #8e99a8;
-  --mermaid-accent: #d05a5a;
-  --mermaid-cluster: rgba(58, 75, 102, 0.35);
-  --mermaid-note-bg: rgba(224, 122, 122, 0.12);
-  --mermaid-note-border: rgba(224, 122, 122, 0.35);
-  --mermaid-note-text: #e07a7a;
+/* The measure: top-level blocks are capped and centred. This works in both
+   overlay and side-by-side preview, unlike percentage padding on the pane.
+   Folded-section wrappers are display:contents, so their children count as
+   top-level too. */
+.markdown-body[data-preview-theme] > *,
+.markdown-body[data-preview-theme] .tp-section-content > * {
+  max-width: var(--t-measure);
+  margin-inline: auto;
 }
 
-/* ==========================================================================
-   Maple
-   ========================================================================== */
-.markdown-body[data-preview-theme="maple-light"] {
-  --mp-bg: #fbf8f3;
-  --mp-text: #3b3a36;
-  --mp-heading: #2f2e2a;
-  --mp-muted: #8a877e;
-  --mp-accent: #5d9e6b;
-  --mp-accent-soft: #a9c7b1;
-  --mp-link: #4f8f63;
-  --mp-line: #e6ded2;
-  --mp-code: #f0ebe2;
-  --mp-check-border: #a9c7b1;
-  --mp-check-fill: #5d9e6b;
-  --mp-guide: rgba(60, 60, 50, 0.14);
-  --mp-hover: rgba(93, 158, 107, 0.1);
-  --mp-thread: rgba(93, 158, 107, 0.68);
-  --mp-h1: #a54b4b;
-  --mp-h2: #b86b2b;
-  --mp-h3: #5d9e6b;
-  --mp-h4: #4e7fb0;
-  --mp-h5: #7e6aa8;
-  --mp-h6: #4a9a9a;
-  --mermaid-text: #3b3a36;
-  --mermaid-panel: #ffffff;
-  --mermaid-panel-strong: #fbf8f3;
-  --mermaid-border: #e6ded2;
-  --mermaid-line: #8a877e;
-  --mermaid-accent: #5d9e6b;
-  --mermaid-cluster: rgba(93, 158, 107, 0.08);
-  --mermaid-note-bg: rgba(184, 107, 43, 0.12);
-  --mermaid-note-border: rgba(184, 107, 43, 0.35);
-  --mermaid-note-text: #b86b2b;
+.markdown-body[data-preview-theme] ::selection {
+  background: color-mix(in srgb, var(--t-accent) 28%, transparent);
 }
 
-.markdown-body[data-preview-theme="maple-dark"] {
-  --mp-bg: #0d0f11;
-  --mp-text: #c3d0dc;
-  --mp-heading: #d8e2ec;
-  --mp-muted: #7f8d9b;
-  --mp-accent: #6f93b3;
-  --mp-accent-soft: #3e5366;
-  --mp-link: #8ab4d8;
-  --mp-line: #202830;
-  --mp-code: #14181c;
-  --mp-check-border: #3e5366;
-  --mp-check-fill: #6f93b3;
-  --mp-guide: rgba(230, 240, 250, 0.12);
-  --mp-hover: rgba(111, 147, 179, 0.13);
-  --mp-thread: rgba(111, 147, 179, 0.68);
-  --mp-h1: #d98b8b;
-  --mp-h2: #d6a06a;
-  --mp-h3: #8fc29b;
-  --mp-h4: #8ab4d8;
-  --mp-h5: #b3a0d6;
-  --mp-h6: #7fc7c7;
-  --code-fg: #c9d1d9;
-  --code-keyword: #ff7b72;
-  --code-entity: #d2a8ff;
-  --code-constant: #79c0ff;
-  --code-string: #a5d6ff;
-  --code-symbol: #ffa657;
-  --code-comment: #8b949e;
-  --code-tag: #7ee787;
-  --code-section: #79c0ff;
-  --code-bullet: #ffa657;
-  --mermaid-text: #d8e2ec;
-  --mermaid-panel: #151b22;
-  --mermaid-panel-strong: #1b2430;
-  --mermaid-border: #56718a;
-  --mermaid-line: #9fb0c0;
-  --mermaid-accent: #6f93b3;
-  --mermaid-cluster: rgba(111, 147, 179, 0.08);
-  --mermaid-note-bg: rgba(214, 160, 106, 0.12);
-  --mermaid-note-border: rgba(214, 160, 106, 0.35);
-  --mermaid-note-text: #e0b07a;
+.markdown-body[data-preview-theme] p {
+  margin-block: 0 1em;
 }
 
-.markdown-body[data-preview-theme^="maple"] {
-  padding: 36px 44px 48px !important;
-  background: var(--mp-bg);
-  color: var(--mp-text);
-  font-size: 16px;
-  line-height: 1.8;
+.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6) {
+  position: relative;
+  margin-block: 1.6em 0.6em;
+  padding-bottom: 0;
+  border-bottom: 0;
+  color: var(--t-heading);
+  font-family: var(--t-font-heading);
+  font-weight: var(--t-heading-weight);
+  line-height: var(--t-heading-lh);
 }
 
-.markdown-body[data-preview-theme="maple-dark"] {
-  color-scheme: dark;
-}
+.markdown-body[data-preview-theme] h1 { font-size: 2.1em; margin-top: 0; }
+.markdown-body[data-preview-theme] h2 { font-size: 1.5em; }
+.markdown-body[data-preview-theme] h3 { font-size: 1.25em; }
+.markdown-body[data-preview-theme] h4 { font-size: 1.08em; }
+.markdown-body[data-preview-theme] h5 { font-size: 1em; }
+.markdown-body[data-preview-theme] h6 { font-size: 0.9em; color: var(--t-muted); }
 
-.markdown-body[data-preview-theme^="maple"] p {
-  margin: 0.6em 0 0.95em;
-}
-
-.markdown-body[data-preview-theme^="maple"] a {
-  color: var(--mp-link);
+.markdown-body[data-preview-theme] a {
+  color: var(--t-link);
   text-decoration: none;
-}
-
-.markdown-body[data-preview-theme^="maple"] a:hover {
-  text-decoration: underline;
   text-underline-offset: 0.15em;
 }
 
-.markdown-body[data-preview-theme^="maple"] strong {
-  font-weight: 700;
-}
-
-.markdown-body[data-preview-theme^="maple"] code {
-  padding: 0.12em 0.34em;
-  border-radius: 4px;
-  background: var(--mp-code);
-  color: var(--mp-text);
-  font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
-  font-size: 0.86em;
-}
-
-.markdown-body[data-preview-theme^="maple"] pre {
-  overflow: auto;
-  margin: 1.2em 0;
-  padding: 14px 16px;
-  border: 1px solid var(--mp-line);
-  border-radius: 8px;
-  background: var(--mp-code);
-}
-
-.markdown-body[data-preview-theme^="maple"] pre code {
-  padding: 0;
-  background: none;
-  font-size: 1em;
-}
-
-.markdown-body[data-preview-theme^="maple"] :is(h1, h2, h3, h4, h5, h6) {
-  position: relative;
-  margin: 0;
-  padding: 0 !important;
-  font-family: inherit;
-  line-height: 1.35;
-}
-
-.markdown-body[data-preview-theme^="maple"] h1 {
-  margin: 0 0 0.55em;
-  color: var(--mp-h1);
-  font-size: 1.6em;
-  font-weight: 750;
-}
-
-.markdown-body[data-preview-theme^="maple"] h2 {
-  margin: 1.35em 0 0.7em;
-  color: var(--mp-h2);
-  font-size: 1.5em;
-  font-weight: 700;
-}
-
-.markdown-body[data-preview-theme^="maple"] h3 {
-  margin: 1.2em 0 0.4em;
-  color: var(--mp-h3);
-  font-size: 1.4em;
-  font-weight: 600;
-}
-
-.markdown-body[data-preview-theme^="maple"] h4 {
-  color: var(--mp-h4);
-  font-size: 1.3em;
-  font-weight: 550;
-}
-
-.markdown-body[data-preview-theme^="maple"] h5 {
-  color: var(--mp-h5);
-  font-size: 1.2em;
-  font-weight: 550;
-}
-
-.markdown-body[data-preview-theme^="maple"] h6 {
-  color: var(--mp-h6);
-  font-size: 1.1em;
-  font-weight: 500;
-}
-
-.markdown-body[data-preview-theme^="maple"] h2::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: -0.32em;
-  left: 0;
-  height: 1px;
-  background: linear-gradient(to right, currentColor, transparent 84%);
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.markdown-body[data-preview-theme^="maple"] blockquote {
-  margin: 1.1em 0;
-  padding: 0.15em 0 0.15em 1em;
-  border-left: 3px solid var(--mp-accent-soft);
-  color: var(--mp-muted);
-}
-
-.markdown-body[data-preview-theme^="maple"] hr {
-  position: relative;
-  height: 20px;
-  margin: 2.6em 0;
-  border: 0;
-  background:
-    linear-gradient(to right, transparent, var(--mp-accent-soft) 16%, var(--mp-accent-soft) 42%, transparent 42%, transparent 58%, var(--mp-accent-soft) 58%, var(--mp-accent-soft) 84%, transparent)
-    center / 100% 1px no-repeat;
-}
-
-.markdown-body[data-preview-theme^="maple"] hr::after {
-  content: "⭐";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: block;
-  padding: 0 0.4em;
-  transform: translate(-50%, -50%);
-  background: var(--mp-bg);
-  font-size: 0.92em;
-  line-height: 1;
-}
-
-/* Maple lists: always-visible grey guide, hover-only green active branch. */
-.markdown-body[data-preview-theme^="maple"] ul {
-  position: relative;
-  margin: 0.5em 0 0.9em;
-  padding-left: 1.4em;
-  list-style: none;
-}
-
-.markdown-body[data-preview-theme^="maple"] li {
-  position: relative;
-  margin: 0.15em 0;
-  padding-left: 0;
-}
-
-.markdown-body[data-preview-theme^="maple"] ul > li:not(.task-list-item)::before {
-  content: "";
-  position: absolute;
-  top: 0.6em;
-  left: -1em;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--mp-accent);
-}
-
-.markdown-body[data-preview-theme^="maple"] li > ul::before {
-  content: "";
-  position: absolute;
-  top: -1.4em;
-  bottom: 0.1em;
-  left: calc(-0.75em - 0.5px);
-  width: 1px;
-  border-radius: 1px;
-  background: var(--mp-guide);
-  pointer-events: none;
-}
-
-.markdown-body[data-preview-theme^="maple"] ul ul > li.is-branch::after {
-  content: "";
-  position: absolute;
-  top: calc(0.85em - 0.7em);
-  left: calc(-2.15em - 1px);
-  width: calc(1.15em + 1px);
-  height: 0.7em;
-  border-bottom: 1px solid var(--mp-thread);
-  border-left: 2px solid var(--mp-thread);
-  border-bottom-left-radius: 0.45em;
-  pointer-events: none;
-}
-
-.markdown-body[data-preview-theme^="maple"] li.task-list-item > ul::before {
-  left: calc(-0.7em - 0.5px);
-}
-
-.markdown-body[data-preview-theme^="maple"] li.task-list-item > ul > li.is-branch::after {
-  left: calc(-2.1em - 1px);
-}
-
-.markdown-body[data-preview-theme^="maple"] li.is-hovered {
-  background-image: linear-gradient(var(--mp-hover), var(--mp-hover));
-  background-repeat: no-repeat;
-  background-size: 100% 1.8em;
-  border-radius: 4px;
-}
-
-/* Maple tasks. The input keeps the UA font size, so vertical offset is in px. */
-.markdown-body[data-preview-theme^="maple"] .task-list-item .task-list-item-checkbox {
-  position: absolute;
-  z-index: 2;
-  top: 7.5px;
-  left: -19px;
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  border: 2px solid var(--mp-check-border);
-  border-radius: 3px;
-  background: transparent;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-}
-
-.markdown-body[data-preview-theme^="maple"] .task-list-item .task-list-item-checkbox:checked {
-  border-color: var(--mp-check-fill);
-  background: var(--mp-check-fill)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4 6.4 11.6 12.8 4.8' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / 9px 9px no-repeat;
-}
-
-.markdown-body[data-preview-theme^="maple"] .task-list-item > label {
-  position: static;
-}
-
-.markdown-body[data-preview-theme^="maple"] li.task-list-item:has(> label > input:checked) > label {
-  color: var(--mp-muted);
-  text-decoration: line-through;
-}
-
-/* Maple list fold triangles. */
-.markdown-body[data-preview-theme^="maple"] .its-list-fold {
-  position: absolute;
-  z-index: 3;
-  top: 7px;
-  left: -26px;
-  display: grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--mp-muted);
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: color 0.15s ease;
-}
-
-.markdown-body[data-preview-theme^="maple"] .its-list-fold::before {
-  content: "";
-  width: 0;
-  height: 0;
-  border-top: 4.5px solid transparent;
-  border-bottom: 4.5px solid transparent;
-  border-left: 6px solid currentColor;
-  transform-origin: 35% 50%;
-}
-
-.markdown-body[data-preview-theme^="maple"] .its-list-fold[aria-expanded="true"]::before {
-  transform: rotate(90deg);
-}
-
-.markdown-body[data-preview-theme^="maple"] .its-list-fold:hover {
-  color: var(--mp-accent);
-}
-
-.markdown-body[data-preview-theme^="maple"] li:hover:not(:has(li:hover)) > .its-list-fold,
-.markdown-body[data-preview-theme^="maple"] li:focus-within > .its-list-fold,
-.markdown-body[data-preview-theme^="maple"] .its-list-fold:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (hover: none) {
-  .markdown-body[data-preview-theme^="maple"] .its-list-fold {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
-/* Maple ordered lists: the number is the marker; no decorative dot. */
-.markdown-body[data-preview-theme^="maple"] ol {
-  margin: 0.5em 0 0.9em;
-  padding-left: 2.4em;
-}
-
-.markdown-body[data-preview-theme^="maple"] ol > li::marker {
-  color: var(--mp-accent);
-  font-weight: 600;
-}
-
-.markdown-body[data-preview-theme^="maple"] ol > li > .its-list-fold {
-  left: -2.7em;
-}
-
-/* Maple table. No overflow:hidden: that would turn the table into its own
-   scroll container and silently kill the sticky header. The rounded corners are
-   carried by the corner cells instead. */
-.markdown-body[data-preview-theme^="maple"] table {
-  display: table;
-  width: 100%;
-  margin: 1.2em 0;
-  border: 1px solid var(--mp-line);
-  border-spacing: 0;
-  border-collapse: separate;
-  border-radius: 8px;
-  background: var(--mp-bg);
-  font-size: 0.94em;
-}
-
-/* Maple uses border-collapse: separate, so the solid green header block is
-   already the boundary; an extra inset line would read as a double rule. */
-.markdown-body[data-preview-theme^="maple"] th {
-  padding: 10px 12px;
-  background: var(--mp-accent);
-  color: #fff;
-  font-weight: 600;
-  text-align: left;
-  /* also cancels the generic inset divider, which would draw a gray line
-     inside the green band */
-  box-shadow: none;
-}
-
-.markdown-body[data-preview-theme^="maple"] thead th:first-child { border-top-left-radius: 8px; }
-.markdown-body[data-preview-theme^="maple"] thead th:last-child { border-top-right-radius: 8px; }
-.markdown-body[data-preview-theme^="maple"] tbody tr:last-child td:first-child { border-bottom-left-radius: 8px; }
-.markdown-body[data-preview-theme^="maple"] tbody tr:last-child td:last-child { border-bottom-right-radius: 8px; }
-
-.markdown-body[data-preview-theme^="maple"] td {
-  padding: 10px 12px;
-  border-top: 1px solid var(--mp-line);
-  background-color: var(--mp-bg);
-  color: var(--mp-text);
-  vertical-align: top;
-}
-
-.markdown-body[data-preview-theme^="maple"] tr:nth-child(even) td {
-  background-color: color-mix(in srgb, var(--mp-line) 24%, var(--mp-bg));
-}
-
-/* ==========================================================================
-   Obsidianite / Obsidianite Brackets
-   ========================================================================== */
-.markdown-body[data-preview-theme^="obsidianite"] {
-  --ob-bg: #100e17;
-  --ob-panel: #191621;
-  --ob-text: #bebebe;
-  --ob-heading: #cbdbe5;
-  --ob-accent: #0fb6d6;
-  --ob-sub: #f4569d;
-  --ob-link: #6bcafb;
-  --ob-muted: #7e8794;
-  --ob-line: rgba(107, 202, 251, 0.24);
-  --ob-thread: rgba(14, 210, 247, 0.26);
-  --ob-code: #191621;
-  --code-fg: #d6d6d6;
-  --code-keyword: #f4569d;
-  --code-entity: #6bcafb;
-  --code-constant: #38d6f0;
-  --code-string: #a5d6ff;
-  --code-symbol: #ffd580;
-  --code-comment: #8b949e;
-  --code-tag: #7ee787;
-  --code-section: #6bcafb;
-  --code-bullet: #ffd580;
-  --mermaid-text: #e6edf3;
-  --mermaid-panel: #191621;
-  --mermaid-panel-strong: #221c2f;
-  --mermaid-border: rgba(14, 210, 247, 0.45);
-  --mermaid-line: rgba(107, 202, 251, 0.72);
-  --mermaid-accent: #0fb6d6;
-  --mermaid-cluster: rgba(14, 210, 247, 0.06);
-  --mermaid-note-bg: rgba(255, 213, 128, 0.12);
-  --mermaid-note-border: rgba(255, 213, 128, 0.35);
-  --mermaid-note-text: #ffd580;
-  padding: 36px 40px 48px !important;
-  background: var(--ob-bg);
-  color: var(--ob-text);
-  font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  font-size: 18px;
-  font-weight: 450;
-  line-height: 1.7;
-  color-scheme: dark;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] p {
-  margin: 0.6em 0 0.95em;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] a {
-  color: var(--ob-link);
-  text-decoration: none;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] a:hover {
+.markdown-body[data-preview-theme] a:hover {
   text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] code {
-  padding: 0.12em 0.36em;
-  border-radius: 4px;
-  background: var(--ob-code);
-  color: var(--ob-accent);
-  font-family: "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+.markdown-body[data-preview-theme] :is(strong, b) {
+  font-weight: 700;
+}
+
+.markdown-body[data-preview-theme] del {
+  color: var(--t-muted);
+}
+
+.markdown-body[data-preview-theme] mark {
+  padding: 0 0.15em;
+  background: color-mix(in srgb, var(--t-accent) 26%, transparent);
+  color: inherit;
+}
+
+.markdown-body[data-preview-theme] code {
+  padding: 0.15em 0.35em;
+  border-radius: var(--t-radius);
+  background: var(--t-code-bg);
+  color: var(--t-code-fg);
+  font-family: var(--t-font-code);
   font-size: 0.86em;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] pre {
-  overflow: auto;
-  margin: 1.2em 0;
+.markdown-body[data-preview-theme] kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--t-border-strong);
+  border-radius: var(--t-radius);
+  background: var(--t-code-bg);
+  box-shadow: inset 0 -1px 0 var(--t-border-strong);
+  color: var(--t-text);
+  font-family: var(--t-font-code);
+  font-size: 0.8em;
+}
+
+.markdown-body[data-preview-theme] pre {
+  margin-block: 0 1.2em;
   padding: 14px 16px;
-  border: 1px solid rgba(14, 210, 247, 0.12);
-  border-radius: 8px;
-  background: var(--ob-code);
+  overflow: auto;
+  border: 0;
+  border-radius: var(--t-radius);
+  background: var(--t-code-bg);
+  font-size: 0.86em;
+  line-height: 1.55;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] pre code {
+.markdown-body[data-preview-theme] pre code {
   padding: 0;
+  border: 0;
+  border-radius: 0;
   background: none;
-  color: var(--ob-text);
-  font-size: 1em;
+  font-size: inherit;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] h1 {
+.markdown-body[data-preview-theme] blockquote {
+  margin-block: 0 1.2em;
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 3px solid var(--t-quote-border);
+  background: var(--t-quote-bg);
+  color: var(--t-quote-fg);
+}
+
+.markdown-body[data-preview-theme] blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body[data-preview-theme] :is(ul, ol) {
+  margin-block: 0 1em;
+  padding-left: 1.6em;
+}
+
+.markdown-body[data-preview-theme] :is(ul, ol) :is(ul, ol) {
+  margin-block: 0.25em 0;
+}
+
+.markdown-body[data-preview-theme] li {
   position: relative;
-  margin: 0 0 0.45em;
-  padding: 0 !important;
-  color: var(--ob-accent);
-  font-size: 34px;
-  font-weight: 650;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] :is(h2, h3, h4, h5, h6) {
-  position: relative;
-  margin: 42px 0 18px;
-  padding-bottom: 10px;
-  color: var(--ob-heading);
-  font-weight: 600;
+.markdown-body[data-preview-theme] li + li {
+  margin-top: 0.25em;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] :is(h2, h3, h4, h5, h6)::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 1px;
-  background: linear-gradient(to right, var(--ob-sub), rgba(16, 14, 23, 0.15) 45%, rgba(16, 14, 23, 0));
+.markdown-body[data-preview-theme] li::marker {
+  color: var(--t-muted);
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] h2 { font-size: 26px; }
-.markdown-body[data-preview-theme^="obsidianite"] h3 { font-size: 22px; }
-.markdown-body[data-preview-theme^="obsidianite"] :is(h4, h5, h6) { font-size: 18px; }
-
-.markdown-body[data-preview-theme^="obsidianite"] strong {
-  color: #e9edf2;
-  font-weight: 700;
+.markdown-body[data-preview-theme] .task-list-item-checkbox {
+  accent-color: var(--t-accent);
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] blockquote {
-  position: relative;
-  margin: 1.1em 0;
-  padding: 16px 22px 16px 50px;
-  border: 1px solid rgba(14, 210, 247, 0.42);
-  border-radius: 2px;
-  background: var(--ob-panel);
-  color: #d1d6df;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] blockquote::before {
-  content: "//";
-  position: absolute;
-  top: 18px;
-  left: 17px;
-  color: var(--ob-accent);
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] hr {
-  position: relative;
-  height: 1px;
-  margin: 3.4em 0;
-  border: 0;
-  background: linear-gradient(to right, transparent, rgba(14, 210, 247, 0.65), transparent);
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] hr::after {
-  content: "§";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: block;
-  padding: 0 0.55em;
-  transform: translate(-50%, -50%) rotate(60deg);
-  background: var(--ob-bg);
-  color: var(--ob-sub);
-  font-size: 1.1em;
-  line-height: 1;
-}
-
-/* Obsidianite list guides + tasks. */
-.markdown-body[data-preview-theme^="obsidianite"] ul {
-  position: relative;
-  margin: 0.5em 0 0.9em;
-  padding-left: 1.7em;
-  list-style: none;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] li {
-  position: relative;
-  margin: 0.15em 0;
-  padding-left: 0;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] ul > li:not(.task-list-item)::before {
-  content: "";
-  position: absolute;
-  top: 0.58em;
-  left: -1.3em;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ob-accent);
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] ul > li:not(.task-list-item):has(> ul)::after {
-  content: "";
-  position: absolute;
-  top: 1.3em;
-  bottom: -0.15em;
-  left: calc(-1.3em + 2.5px);
-  width: 2px;
-  background: var(--ob-thread);
-  pointer-events: none;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] ul > li.task-list-item:has(> ul)::after {
-  content: "";
-  position: absolute;
-  top: 1.55em;
-  bottom: -0.15em;
-  left: 6px;
-  width: 2px;
-  background: var(--ob-thread);
-  pointer-events: none;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] li.task-list-item {
-  min-height: 1.6em;
-  padding-left: 1.3em;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] .task-list-item .task-list-item-checkbox {
-  position: absolute;
-  z-index: 2;
-  top: 7px;
-  left: 0;
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  border: 2px solid #9e9e9e;
-  border-radius: 3px;
-  background: transparent;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-  transition: border-color 0.2s, background-color 0.2s;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] .task-list-item .task-list-item-checkbox:checked {
-  border-color: var(--ob-accent);
-  background-color: var(--ob-accent);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4 6.4 11.6 12.8 4.8' fill='none' stroke='%23212121' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 0.58em 0.58em;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] .task-list-item > label {
-  position: static;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] li.task-list-item:has(> label > input:checked) > label {
-  color: rgba(14, 210, 247, 0.82);
-  text-decoration: line-through;
-}
-
-/* Obsidianite list fold triangles. */
-.markdown-body[data-preview-theme^="obsidianite"] .its-list-fold {
-  position: absolute;
-  z-index: 3;
-  top: 7px;
-  left: -34px;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--ob-muted);
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: color 0.15s ease;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] .its-list-fold::before {
-  content: "";
-  width: 0;
+.markdown-body[data-preview-theme] hr {
   height: 0;
-  border-top: 4.5px solid transparent;
-  border-bottom: 4.5px solid transparent;
-  border-left: 6px solid currentColor;
-  transform-origin: 35% 50%;
+  margin-block: 2em;
+  overflow: visible;
+  border: 0;
+  border-top: 1px solid var(--t-border);
+  background: none;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] .its-list-fold[aria-expanded="true"]::before {
-  transform: rotate(90deg);
+.markdown-body[data-preview-theme] img {
+  background: transparent;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] .its-list-fold:hover {
-  color: var(--ob-accent);
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] li:hover:not(:has(li:hover)) > .its-list-fold,
-.markdown-body[data-preview-theme^="obsidianite"] li:focus-within > .its-list-fold,
-.markdown-body[data-preview-theme^="obsidianite"] .its-list-fold:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (hover: none) {
-  .markdown-body[data-preview-theme^="obsidianite"] .its-list-fold {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
-/* Obsidianite ordered lists: the number is the marker; no dot or rail. */
-.markdown-body[data-preview-theme^="obsidianite"] ol {
-  margin: 0.5em 0 0.9em;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] ol > li::marker {
-  color: var(--ob-accent);
-  font-weight: 600;
-}
-
-.markdown-body[data-preview-theme^="obsidianite"] ol > li > .its-list-fold {
-  left: -3em;
-}
-
-/* Obsidianite table. Explicit dark surfaces keep GitHub's light table
-   variables from showing through (same host-bleed issue as Maple Light).
-   The header carries 16% accent so it separates from both the plain body cells
-   and the 4% even rows; 7% was too close to the body background. */
-.markdown-body[data-preview-theme^="obsidianite"] table {
+.markdown-body[data-preview-theme] table {
   display: table;
   width: 100%;
-  margin: 1.2em 0;
+  margin-block: 0 1.4em;
   border-collapse: collapse;
-  background: var(--ob-panel);
-  color: var(--ob-text);
-  font-size: 0.92em;
+  border-spacing: 0;
+  font-size: 0.94em;
+  line-height: 1.5;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] th,
-.markdown-body[data-preview-theme^="obsidianite"] td {
-  padding: 9px 12px;
-  border: 1px solid rgba(14, 210, 247, 0.18);
-  text-align: left;
+.markdown-body[data-preview-theme] table tr:nth-child(n) {
+  border-top: 0;
+  background-color: transparent;
+}
+
+.markdown-body[data-preview-theme] :is(th, td) {
+  padding: 0.5em 0.75em;
+  border: 1px solid var(--t-border);
   vertical-align: top;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] thead tr,
-.markdown-body[data-preview-theme^="obsidianite"] th {
-  background: color-mix(in srgb, var(--ob-accent) 16%, var(--ob-panel));
-  color: var(--ob-accent);
+.markdown-body[data-preview-theme] th {
+  background-color: var(--t-table-head-bg);
+  color: var(--t-table-head-fg);
   font-weight: 600;
 }
 
-/* Obsidianite keeps border-collapse: collapse, so the stuck header needs its
-   own divider; the mixed background above is already opaque. */
-.markdown-body[data-preview-theme^="obsidianite"] thead th {
-  box-shadow: inset 0 -1px 0 rgba(14, 210, 247, 0.5);
+.markdown-body[data-preview-theme] th:not([align]):not([style*="text-align"]) {
+  text-align: left;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] td {
-  background: var(--ob-panel);
-  color: var(--ob-text);
+.markdown-body[data-preview-theme] tbody tr:nth-child(even) > td {
+  background-color: var(--t-zebra);
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--ob-accent) 4%, var(--ob-panel));
+.markdown-body[data-preview-theme] details summary {
+  cursor: pointer;
 }
 
-.markdown-body[data-preview-theme^="obsidianite"] :is(th, td) code {
-  background: rgba(14, 210, 247, 0.1);
+.markdown-body[data-preview-theme] :is(.footnotes, section.footnotes) {
+  border-top: 1px solid var(--t-border);
+  color: var(--t-muted);
+  font-size: 0.86em;
 }
 
-/* ==========================================================================
-   Obsidianite Brackets (copy of Obsidianite)
-   ========================================================================== */
-.markdown-body[data-preview-theme="obsidianite-bracket"] {
-  --ob-brace: rgba(14, 210, 247, 0.3);
-}
+/* ---------- 4. themes ---------- */
 
-.markdown-body[data-preview-theme="obsidianite-bracket"] ul {
-  padding-left: 2.5em;
+/* Atlas — navy headings, teal links, ruled report tables */
+.markdown-body[data-preview-theme="atlas"] {
+  --t-bg: #ffffff;
+  --t-text: #1f2933;
+  --t-heading: #102a43;
+  --t-accent: #0b6e99;
+  --t-link: #0b6e99;
+  --t-code-bg: #f0f4f8;
+  --t-border: #d9e2ec;
+  --t-font-body: "Public Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-measure: 44em;
+  --t-table-head-bg: #102a43;
+  --t-table-head-fg: #ffffff;
 }
+.markdown-body[data-preview-theme="atlas"] h1 { padding-bottom: 0.3em; border-bottom: 3px solid #102a43; }
+.markdown-body[data-preview-theme="atlas"] h2 { padding-top: 0.9em; border-top: 1px solid #bcccdc; }
+.markdown-body[data-preview-theme="atlas"] :is(th, td) { border-width: 0 0 1px; }
 
-.markdown-body[data-preview-theme="obsidianite-bracket"] li {
-  margin: 0.18em 0;
+/* Meridian — Manrope with deep green headings on warm white */
+.markdown-body[data-preview-theme="meridian"] {
+  --t-bg: #fdfcfa;
+  --t-text: #2a2a2a;
+  --t-heading: #163a2f;
+  --t-accent: #1d6b4f;
+  --t-link: #1d6b4f;
+  --t-code-bg: #f2f0ea;
+  --t-font-body: "Manrope", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-lh: 1.65;
 }
+.markdown-body[data-preview-theme="meridian"] h1 { font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; }
+.markdown-body[data-preview-theme="meridian"] h2 { color: #1d6b4f; }
 
-/* A smooth parenthesis wrapping this item and every descendant. */
-.markdown-body[data-preview-theme="obsidianite-bracket"] li::after,
-.markdown-body[data-preview-theme="obsidianite-bracket"] li:not(.task-list-item):has(> ul)::after,
-.markdown-body[data-preview-theme="obsidianite-bracket"] li.task-list-item:has(> ul)::after {
+/* Signal — black text, one orange accent, bar beside the title */
+.markdown-body[data-preview-theme="signal"] {
+  --t-bg: #ffffff;
+  --t-text: #141414;
+  --t-heading: #141414;
+  --t-accent: #e8590c;
+  --t-link: #b34700;
+  --t-code-bg: #f5f5f5;
+  --t-font-body: "DM Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-table-head-bg: #fdecdf;
+  --t-quote-border: #e8590c;
+}
+.markdown-body[data-preview-theme="signal"] h1 { padding-left: 0.45em; border-left: 6px solid #e8590c; }
+.markdown-body[data-preview-theme="signal"] h2::after {
   content: "";
-  position: absolute;
-  top: 0.12em;
-  bottom: 0.08em;
-  left: -0.83em;
-  width: 0.42em;
-  height: auto;
-  border: 0;
-  border-top: 2px solid var(--ob-brace);
-  border-bottom: 2px solid var(--ob-brace);
-  border-left: 2px solid var(--ob-brace);
-  border-radius: 0.42em 0 0 0.42em / 0.75em 0 0 0.75em;
-  background: none;
-  pointer-events: none;
+  display: block;
+  width: 2.2em;
+  height: 3px;
+  margin-top: 0.3em;
+  background: #e8590c;
 }
 
-/* Level markers shrink one step per level. */
-.markdown-body[data-preview-theme="obsidianite-bracket"] ul > li:not(.task-list-item)::before {
-  top: 0.52em;
-  left: -1.95em;
-  width: 9px;
-  height: 9px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--ob-accent);
+/* Handbook — documentation site look with violet links */
+.markdown-body[data-preview-theme="handbook"] {
+  --t-bg: #ffffff;
+  --t-text: #24292f;
+  --t-heading: #1b1f24;
+  --t-accent: #5b3fd1;
+  --t-link: #5b3fd1;
+  --t-code-bg: #f6f7f9;
+  --t-border: #e1e4e8;
+  --t-font-body: "IBM Plex Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-font-code: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --t-lh: 1.65;
+  --t-measure: 46em;
+  --t-radius: 4px;
+}
+.markdown-body[data-preview-theme="handbook"] h2 { padding-bottom: 0.3em; border-bottom: 1px solid #e1e4e8; }
+.markdown-body[data-preview-theme="handbook"] pre { border-left: 3px solid #5b3fd1; border-radius: 0 4px 4px 0; }
+.markdown-body[data-preview-theme="handbook"] :not(pre) > code { border: 1px solid #e1e4e8; }
+
+/* Mono — everything monospace, plain and precise */
+.markdown-body[data-preview-theme="mono"] {
+  --t-bg: #fcfcfc;
+  --t-text: #222222;
+  --t-heading: #111111;
+  --t-accent: #0b6e4f;
+  --t-link: #0b6e4f;
+  --t-code-bg: #f0f0f0;
+  --t-font-body: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --t-font-code: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --t-size: 15px;
+  --t-lh: 1.7;
+  --t-measure: 48em;
+  --t-radius: 0;
+  --t-heading-weight: 600;
+}
+.markdown-body[data-preview-theme="mono"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0.04em; text-transform: uppercase; }
+.markdown-body[data-preview-theme="mono"] h1 { font-size: 1.6em; }
+.markdown-body[data-preview-theme="mono"] h2 { font-size: 1.25em; }
+.markdown-body[data-preview-theme="mono"] h3 { font-size: 1.05em; }
+.markdown-body[data-preview-theme="mono"] code { font-size: 0.95em; }
+
+/* Repo — the look of a README on a code host */
+.markdown-body[data-preview-theme="repo"] {
+  --t-bg: #ffffff;
+  --t-text: #1f2328;
+  --t-heading: #1f2328;
+  --t-accent: #d1d9e0;
+  --t-link: #0969da;
+  --t-code-bg: #f6f8fa;
+  --t-muted: #59636e;
+  --t-border: #d1d9e0;
+  --t-font-code: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --t-lh: 1.5;
+  --t-measure: 46em;
+  --t-radius: 6px;
+  --t-heading-weight: 600;
+  --t-zebra: #f6f8fa;
+  --t-table-head-bg: #ffffff;
+  --t-quote-border: #d1d9e0;
+}
+.markdown-body[data-preview-theme="repo"] :is(h1, h2) { padding-bottom: 0.3em; border-bottom: 1px solid #d1d9e0; }
+.markdown-body[data-preview-theme="repo"] h1 { font-size: 2em; }
+.markdown-body[data-preview-theme="repo"] blockquote { border-left-width: 0.25em; }
+.markdown-body[data-preview-theme="repo"] .tp-fold:hover { color: #0969da; }
+
+/* Folio — book chapter: Fraunces titles over Libre Baskerville */
+.markdown-body[data-preview-theme="folio"] {
+  --t-bg: #f7f3ec;
+  --t-text: #2c2825;
+  --t-heading: #2c2825;
+  --t-accent: #8c6a3f;
+  --t-link: #6b4e2e;
+  --t-code-bg: #efe9df;
+  --t-font-body: "Libre Baskerville", Baskerville, Georgia, serif;
+  --t-font-heading: "Fraunces", Georgia, serif;
+  --t-lh: 1.75;
+  --t-measure: 38em;
+  --t-heading-weight: 600;
+  --t-quote-border: #8c6a3f;
+}
+.markdown-body[data-preview-theme="folio"] h1 { text-align: center; }
+.markdown-body[data-preview-theme="folio"] > hr,
+.markdown-body[data-preview-theme="folio"] .tp-section-content > hr {
+  max-width: 6em;
+  margin-block: 2.6em;
+  border-top-color: #8c6a3f;
 }
 
-.markdown-body[data-preview-theme="obsidianite-bracket"] ul ul > li:not(.task-list-item)::before {
-  top: 0.57em;
-  left: -1.9em;
-  width: 7.5px;
-  height: 7.5px;
-  border: 1.5px solid var(--ob-accent);
-  background: transparent;
+/* Journal — Crimson Pro, centred title, small-cap headings */
+.markdown-body[data-preview-theme="journal"] {
+  --t-bg: #fffdf9;
+  --t-text: #1e1e1e;
+  --t-heading: #1e1e1e;
+  --t-accent: #7a1f1f;
+  --t-link: #7a1f1f;
+  --t-code-bg: #f4f0e8;
+  --t-font-body: "Crimson Pro", "Iowan Old Style", Georgia, serif;
+  --t-size: 18px;
+  --t-measure: 40em;
+  --t-heading-weight: 600;
+  --t-table-head-bg: #fffdf9;
+}
+.markdown-body[data-preview-theme="journal"] h1 { text-align: center; }
+.markdown-body[data-preview-theme="journal"] h2 { font-variant: small-caps; letter-spacing: 0.05em; }
+.markdown-body[data-preview-theme="journal"] table { font-size: 0.88em; }
+.markdown-body[data-preview-theme="journal"] :is(th, td) { border-width: 0; }
+.markdown-body[data-preview-theme="journal"] thead th { border-top: 1.5px solid #1e1e1e; border-bottom: 1px solid #1e1e1e; }
+.markdown-body[data-preview-theme="journal"] tbody tr:last-child > td { border-bottom: 1.5px solid #1e1e1e; }
+
+/* Paper — warm serif, the feel of a printed page */
+.markdown-body[data-preview-theme="paper"] {
+  --t-bg: #fbf8f1;
+  --t-text: #2b2622;
+  --t-heading: #1f1a17;
+  --t-accent: #c58b5a;
+  --t-link: #8a4b2a;
+  --t-code-bg: #f1ebe0;
+  --t-font-body: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --t-font-heading: "Lora", Georgia, serif;
+  --t-size: 18px;
+  --t-lh: 1.7;
+  --t-heading-weight: 600;
+  --t-quote-border: #c58b5a;
+}
+.markdown-body[data-preview-theme="paper"] h1 { padding-bottom: 0.3em; border-bottom: 1px solid #c58b5a; }
+
+/* Scholar — Garamond, justified text, academic tone */
+.markdown-body[data-preview-theme="scholar"] {
+  --t-bg: #fffdf8;
+  --t-text: #1a1a1a;
+  --t-heading: #1a1a1a;
+  --t-accent: #7a1f1f;
+  --t-link: #7a1f1f;
+  --t-code-bg: #f5f0e6;
+  --t-border: #d8cfc1;
+  --t-border-strong: #b9ad9b;
+  --t-font-body: "EB Garamond", Garamond, "Times New Roman", serif;
+  --t-size: 19px;
+  --t-lh: 1.55;
+  --t-measure: 38em;
+  --t-heading-weight: 600;
+  --t-table-head-bg: #f5f0e6;
+}
+.markdown-body[data-preview-theme="scholar"] p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.markdown-body[data-preview-theme="scholar"] h1 { text-align: center; font-weight: 500; }
+
+/* Linen — soft neutrals, Karla, rounded quotes and code */
+.markdown-body[data-preview-theme="linen"] {
+  --t-bg: #faf9f6;
+  --t-text: #3a3733;
+  --t-heading: #2b2926;
+  --t-accent: #8a9a86;
+  --t-link: #5d6b5a;
+  --t-code-bg: #f1eee8;
+  --t-font-body: "Karla", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-size: 17px;
+  --t-lh: 1.7;
+  --t-radius: 8px;
+  --t-heading-weight: 600;
+  --t-quote-bg: #f1eee8;
+  --t-quote-fg: #3a3733;
+}
+.markdown-body[data-preview-theme="linen"] h1 { font-size: 1.6em; }
+.markdown-body[data-preview-theme="linen"] h2 { font-size: 1.3em; }
+.markdown-body[data-preview-theme="linen"] h3 { font-size: 1.1em; }
+.markdown-body[data-preview-theme="linen"] blockquote { padding: 0.8em 1.1em; border-left: 0; border-radius: 8px; }
+
+/* Minimal — quiet type and generous space */
+.markdown-body[data-preview-theme="minimal"] {
+  --t-bg: #ffffff;
+  --t-text: #262626;
+  --t-heading: #111111;
+  --t-accent: #d4d4d4;
+  --t-link: #111111;
+  --t-code-bg: #f7f7f7;
+  --t-muted: #737373;
+  --t-border: #e5e5e5;
+  --t-font-body: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-lh: 1.75;
+  --t-measure: 36em;
+  --t-heading-weight: 500;
+  --t-table-head-bg: #ffffff;
+  --t-quote-border: #d4d4d4;
+}
+.markdown-body[data-preview-theme="minimal"] :is(p, ul, ol, pre, blockquote, table) { margin-bottom: 1.5em; }
+.markdown-body[data-preview-theme="minimal"] :is(h1, h2, h3, h4, h5, h6) { margin-top: 2.2em; }
+.markdown-body[data-preview-theme="minimal"] h1 { margin-top: 0; font-size: 1.9em; }
+.markdown-body[data-preview-theme="minimal"] a { text-decoration: underline; text-decoration-color: #a3a3a3; }
+.markdown-body[data-preview-theme="minimal"] a:hover { text-decoration-color: currentColor; }
+.markdown-body[data-preview-theme="minimal"] :is(th, td) { border-width: 0 0 1px; }
+.markdown-body[data-preview-theme="minimal"] .tp-fold:hover { color: #111111; }
+
+/* Slate — clean sans, cool greys, no fuss */
+.markdown-body[data-preview-theme="slate"] {
+  --t-bg: #ffffff;
+  --t-text: #1f2937;
+  --t-heading: #111827;
+  --t-accent: #2563eb;
+  --t-link: #2563eb;
+  --t-code-bg: #f3f4f6;
+  --t-muted: #6b7280;
+  --t-border: #e5e7eb;
+  --t-border-strong: #d1d5db;
+  --t-font-body: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-radius: 6px;
+  --t-heading-weight: 650;
 }
 
-.markdown-body[data-preview-theme="obsidianite-bracket"] ul ul ul > li:not(.task-list-item)::before {
-  top: 0.61em;
-  left: -1.85em;
-  width: 6px;
+/* Editorial — magazine headlines with a red accent */
+.markdown-body[data-preview-theme="editorial"] {
+  --t-bg: #ffffff;
+  --t-text: #222222;
+  --t-heading: #000000;
+  --t-accent: #b00020;
+  --t-link: #b00020;
+  --t-code-bg: #f5f5f5;
+  --t-font-body: "Source Sans 3", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-font-heading: "Playfair Display", Didot, Georgia, serif;
+  --t-size: 17px;
+  --t-heading-weight: 900;
+  --t-heading-lh: 1.15;
+  --t-quote-border: #b00020;
+  --t-quote-fg: #222222;
+}
+.markdown-body[data-preview-theme="editorial"] h1 { font-size: 3em; line-height: 1.05; }
+.markdown-body[data-preview-theme="editorial"] h2 { font-size: 1.7em; }
+.markdown-body[data-preview-theme="editorial"] blockquote { font-family: var(--t-font-heading); font-size: 1.25em; font-style: italic; line-height: 1.45; }
+
+/* Pop — bright accent, warm ground, big headings */
+.markdown-body[data-preview-theme="pop"] {
+  --t-bg: #fffbea;
+  --t-text: #1b1b1f;
+  --t-heading: #1b1b1f;
+  --t-accent: #ff5470;
+  --t-link: #0f62fe;
+  --t-code-bg: #fff1c9;
+  --t-font-body: "Work Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-font-heading: "Space Grotesk", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-size: 17px;
+  --t-radius: 10px;
+  --t-heading-lh: 1.15;
+  --t-table-head-bg: #fff1c9;
+  --t-quote-bg: color-mix(in srgb, #ff5470 10%, #fffbea);
+  --t-quote-fg: #1b1b1f;
+}
+.markdown-body[data-preview-theme="pop"] h1 { font-size: 2.6em; letter-spacing: -0.02em; }
+.markdown-body[data-preview-theme="pop"] h1::after {
+  content: "";
+  display: block;
+  width: 3em;
   height: 6px;
-  border: 0;
-  border-radius: 1px;
-  background: var(--ob-accent);
+  margin-top: 0.25em;
+  border-radius: 3px;
+  background: #ff5470;
+}
+.markdown-body[data-preview-theme="pop"] h2 { font-size: 1.7em; }
+.markdown-body[data-preview-theme="pop"] blockquote { padding: 0.8em 1.1em; border-left: 0; border-radius: 10px; }
+
+/* Swiss — grotesk type, uppercase headings, hard rules */
+.markdown-body[data-preview-theme="swiss"] {
+  --t-bg: #ffffff;
+  --t-text: #111111;
+  --t-heading: #111111;
+  --t-accent: #e10600;
+  --t-link: #e10600;
+  --t-code-bg: #f2f2f2;
+  --t-border: #111111;
+  --t-font-body: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --t-lh: 1.5;
+  --t-radius: 0;
+  --t-heading-weight: 800;
+  --t-heading-lh: 1.1;
+  --t-table-head-bg: #111111;
+  --t-table-head-fg: #ffffff;
+  --t-quote-border: #111111;
+  --t-quote-fg: #111111;
+}
+.markdown-body[data-preview-theme="swiss"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0.04em; text-transform: uppercase; }
+.markdown-body[data-preview-theme="swiss"] h1 { padding-bottom: 0.25em; border-bottom: 4px solid #111111; }
+.markdown-body[data-preview-theme="swiss"] h2 { padding-top: 0.4em; border-top: 2px solid #111111; font-size: 1.35em; }
+.markdown-body[data-preview-theme="swiss"] hr { border-top: 2px solid #111111; }
+.markdown-body[data-preview-theme="swiss"] blockquote { border-left-width: 4px; }
+
+/* Carbon — dark neutral with soft blue links */
+.markdown-body[data-preview-theme="carbon"] {
+  --t-bg: #161618;
+  --t-text: #e6e6e6;
+  --t-heading: #ffffff;
+  --t-accent: #7cc4ff;
+  --t-link: #7cc4ff;
+  --t-code-bg: #1f1f23;
+  --t-border: #2e2e34;
+  --t-border-strong: #45454d;
+  --t-font-body: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-font-code: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --t-lh: 1.65;
+  --t-radius: 6px;
+  color-scheme: dark;
 }
 
-.markdown-body[data-preview-theme="obsidianite-bracket"] ul ul ul ul > li:not(.task-list-item)::before {
-  top: 0.64em;
-  left: -1.8em;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
+/* Ember — warm dark ground with an amber accent */
+.markdown-body[data-preview-theme="ember"] {
+  --t-bg: #1c1917;
+  --t-text: #e7e0d8;
+  --t-heading: #fff4ea;
+  --t-accent: #f59e4b;
+  --t-link: #f5a55a;
+  --t-code-bg: #272220;
+  --t-border: #36302c;
+  --t-border-strong: #4e4640;
+  --t-font-body: "Figtree", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --t-size: 17px;
+  --t-lh: 1.65;
+  --t-radius: 6px;
+  --code-keyword: #f59e4b;
+  --code-string: #a8d68a;
+  --code-entity: #f7c58f;
+  --code-constant: #e9b97a;
+  --code-tag: #f59e4b;
+  --code-comment: #8f857c;
+  color-scheme: dark;
+}
+.markdown-body[data-preview-theme="ember"] h1 { padding-bottom: 0.3em; border-bottom: 2px solid #f59e4b; }
+
+/* Nocturne — navy night mode with a gold accent */
+.markdown-body[data-preview-theme="nocturne"] {
+  --t-bg: #0f1a2b;
+  --t-text: #e8e6df;
+  --t-heading: #ffffff;
+  --t-accent: #f4c95d;
+  --t-link: #f4c95d;
+  --t-code-bg: #182640;
+  --t-border: #243552;
+  --t-border-strong: #34496e;
+  --t-font-body: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --t-size: 18px;
+  --t-lh: 1.7;
+  --t-heading-weight: 500;
+  --t-quote-border: #f4c95d;
+  color-scheme: dark;
 }
 
-/* Ordered lists: the number stays outside, the bracket starts after it. */
-.markdown-body[data-preview-theme="obsidianite-bracket"] ol > li {
-  padding-left: 1.25em;
+/* Terminal — green on black, prompt-style headings */
+.markdown-body[data-preview-theme="terminal"] {
+  --t-bg: #0b0f0c;
+  --t-text: #b7f5c2;
+  --t-heading: #dfffe6;
+  --t-accent: #33d17a;
+  --t-link: #7ee787;
+  --t-code-bg: #101a13;
+  --t-border: #1d3324;
+  --t-border-strong: #2c5238;
+  --t-font-body: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --t-font-code: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --t-size: 15px;
+  --t-measure: 48em;
+  --t-radius: 0;
+  --t-heading-weight: 700;
+  --t-quote-border: #33d17a;
+  --code-fg: #b7f5c2;
+  --code-keyword: #33d17a;
+  --code-entity: #dfffe6;
+  --code-constant: #9be9a8;
+  --code-string: #e5d07b;
+  --code-comment: #5f8a69;
+  color-scheme: dark;
+}
+.markdown-body[data-preview-theme="terminal"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0.03em; text-transform: uppercase; }
+.markdown-body[data-preview-theme="terminal"] h1 { font-size: 1.6em; }
+.markdown-body[data-preview-theme="terminal"] h2 { font-size: 1.25em; }
+.markdown-body[data-preview-theme="terminal"] h3 { font-size: 1.05em; }
+.markdown-body[data-preview-theme="terminal"] h1::before { content: "$ "; color: #33d17a; }
+.markdown-body[data-preview-theme="terminal"] h2::before { content: "> "; color: #33d17a; }
+.markdown-body[data-preview-theme="terminal"] code { font-size: 0.95em; }
+
+/* Markdown CSS — after simonlc/Markdown-CSS: Georgia, quiet blue links */
+.markdown-body[data-preview-theme="markdown-css"] {
+  --t-bg: #fefefe;
+  --t-text: #444444;
+  --t-heading: #111111;
+  --t-accent: #0645ad;
+  --t-link: #0645ad;
+  --t-code-bg: transparent;
+  --t-code-fg: #000000;
+  --t-muted: #666666;
+  --t-border: #dddddd;
+  --t-font-body: Georgia, Palatino, "Palatino Linotype", Times, "Times New Roman", serif;
+  --t-font-code: monospace, monospace;
+  --t-lh: 1.5;
+  --t-radius: 0;
+  --t-heading-weight: 400;
+  --t-heading-lh: 1;
+  --t-table-head-bg: #fefefe;
+  --t-quote-border: #eeeeee;
+  --t-quote-fg: #666666;
+}
+.markdown-body[data-preview-theme="markdown-css"] ::selection { background: rgba(255, 255, 0, 0.3); color: #000000; }
+.markdown-body[data-preview-theme="markdown-css"] a::selection { color: #0645ad; }
+.markdown-body[data-preview-theme="markdown-css"] p { margin-block: 1em; }
+.markdown-body[data-preview-theme="markdown-css"] :is(h1, h2, h3, h4, h5, h6) { margin-block: 0.83em 0.6em; }
+.markdown-body[data-preview-theme="markdown-css"] :is(h4, h5, h6) { font-weight: 700; }
+.markdown-body[data-preview-theme="markdown-css"] h1 { font-size: 2.5em; }
+.markdown-body[data-preview-theme="markdown-css"] h2 { font-size: 2em; }
+.markdown-body[data-preview-theme="markdown-css"] h3 { font-size: 1.5em; }
+.markdown-body[data-preview-theme="markdown-css"] h4 { font-size: 1.2em; }
+.markdown-body[data-preview-theme="markdown-css"] h5 { font-size: 1em; }
+.markdown-body[data-preview-theme="markdown-css"] h6 { font-size: 0.9em; color: #111111; }
+.markdown-body[data-preview-theme="markdown-css"] a:visited { color: #0b0080; }
+.markdown-body[data-preview-theme="markdown-css"] a:hover { color: #0066ee; text-decoration: none; }
+.markdown-body[data-preview-theme="markdown-css"] a:active { color: #faa700; }
+.markdown-body[data-preview-theme="markdown-css"] blockquote { padding-left: 3em; border-left: 0.5em solid #eeeeee; }
+.markdown-body[data-preview-theme="markdown-css"] hr { margin-block: 1em; border-top: 1px solid #aaaaaa; border-bottom: 1px solid #eeeeee; }
+.markdown-body[data-preview-theme="markdown-css"] code { padding: 0; font-size: 0.98em; }
+.markdown-body[data-preview-theme="markdown-css"] pre { padding: 0; white-space: pre-wrap; overflow-wrap: break-word; font-size: 0.98em; }
+.markdown-body[data-preview-theme="markdown-css"] :is(ul, ol) { margin-block: 1em; padding-left: 2em; }
+.markdown-body[data-preview-theme="markdown-css"] mark { background: #ffff00; color: #000000; font-style: italic; font-weight: 700; }
+.markdown-body[data-preview-theme="markdown-css"] ins { background: #ffff99; color: #000000; text-decoration: none; }
+.markdown-body[data-preview-theme="markdown-css"] th { font-weight: 700; }
+
+@media print {
+  .markdown-body[data-preview-theme="markdown-css"] a[href^="http"]::after {
+    content: " (" attr(href) ")";
+  }
 }
 
-.markdown-body[data-preview-theme="obsidianite-bracket"] ol > li::after,
-.markdown-body[data-preview-theme="obsidianite-bracket"] ol > li:not(.task-list-item):has(> ul)::after,
-.markdown-body[data-preview-theme="obsidianite-bracket"] ol > li.task-list-item:has(> ul)::after {
-  left: 0.25em;
-}
-
-.markdown-body[data-preview-theme="obsidianite-bracket"] li.task-list-item {
-  min-height: 1.7em;
-  padding-left: 0;
-}
-
-.markdown-body[data-preview-theme="obsidianite-bracket"] ol > li > .its-list-fold {
-  left: -2.9em;
-}
-
-.markdown-body[data-preview-theme="obsidianite-bracket"] .task-list-item .task-list-item-checkbox {
-  top: 7px;
-  left: -37px;
-}
-
-.markdown-body[data-preview-theme="obsidianite-bracket"] .its-list-fold {
-  left: -58px;
+/* ---------- dark themes print as dark text on a white page ---------- */
+@media print {
+  .markdown-body[data-preview-theme][data-theme-pack-tone="dark"] {
+    --t-bg: #ffffff;
+    --t-text: #1a1a1a;
+    --t-heading: #000000;
+    --t-accent: #444444;
+    --t-link: #0b4f8a;
+    --t-code-bg: #f3f3f3;
+    --t-muted: #555555;
+    --t-border: #cccccc;
+    --t-border-strong: #999999;
+    --code-fg: #24292e;
+    --code-keyword: #d73a49;
+    --code-entity: #6f42c1;
+    --code-constant: #005cc5;
+    --code-string: #032f62;
+    --code-symbol: #e36209;
+    --code-comment: #6a737d;
+    --code-tag: #22863a;
+    --code-section: #005cc5;
+    --code-bullet: #735c0f;
+    --code-addition: #22863a;
+    --code-addition-bg: #f0fff4;
+    --code-deletion: #b31d28;
+    --code-deletion-bg: #ffeef2;
+    color-scheme: light;
+  }
 }
 
 /* ==========================================================================
-   Tone-driven fenced-code tokens
+   5a. Tone-driven fenced-code tokens
    MarkEdit-preview applies GitHub's light highlight.js palette when the host
    appearance is light, which leaves strings/comments nearly invisible on a dark
-   preview theme. Every token color now comes from the --code-* variables, so the
-   palette follows .markdown-body[data-theme-pack-tone] instead of one theme.
+   preview theme. Every token color comes from the --code-* variables, so the
+   palette follows .markdown-body[data-theme-pack-tone] instead of the host.
    ========================================================================== */
 .markdown-body[data-preview-theme] pre code.hljs {
   color: var(--code-fg);
@@ -1259,12 +1070,12 @@ body[data-theme-pack-surface="obsidianite-bracket"] {
 }
 
 /* ==========================================================================
-   Mermaid diagrams that disagree with their theme
+   5b. Mermaid diagrams on dark themes
    MarkEdit-preview initializes mermaid from the OS appearance, so the diagram
    palette follows the host, never the preview theme. The plugin sets
-   [data-theme-pack-mermaid-paint] when the two disagree, or whenever the theme
-   is dark so the diagrams keep the theme's own colors. A light theme on a light
-   host is left alone, which keeps classDef fills intact.
+   [data-theme-pack-mermaid-paint] whenever the theme is dark so the diagrams
+   use the theme's own colors. Light themes keep mermaid's native palette,
+   which keeps classDef fills intact.
    ========================================================================== */
 .markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg {
   color: var(--mermaid-text) !important;
