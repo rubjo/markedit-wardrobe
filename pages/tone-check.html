@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Theme Pack — tone check</title>
+<title>Preview and Export — tone check</title>
 <style>
   /* GitHub base CSS, as MarkEdit-preview loads it before the theme pack. */
   .markdown-body { font-family: -apple-system, "Segoe UI", sans-serif; padding: 24px; }
@@ -69,7 +69,7 @@
 </head>
 <body data-fixture-host="light">
 <p class="note">
-  One panel per theme, each with its <code>data-theme-pack-tone</code> fixed, so the tone-driven code and mermaid colors can be checked without MarkEdit.
+  One panel per theme, each with its <code>data-pe-tone</code> fixed, so the tone-driven code and mermaid colors can be checked without MarkEdit.
   Real mermaid diagrams are rendered by MarkEdit-preview; the SVG here is a hand-written stand-in using mermaid v12 class names.
   Usage: run <code>python3 -m http.server</code> in the repository root, then open <code>/pages/tone-check.html</code>.
   <label style="margin-left:12px"><input type="checkbox" id="host-toggle"> Switch the host to dark (mermaid initializes as dark: dark themes are still repainted by the pack, light themes keep mermaid's own colors)</label>
@@ -167,7 +167,7 @@ function loadFonts() {
 }
 
 async function main() {
-  const source = await (await fetch("../dist/markedit-theme-pack.js")).text();
+  const source = await (await fetch("../dist/markedit-preview-and-export.js")).text();
   const start = source.indexOf("const CSS = `") + "const CSS = `".length;
   const css = source.slice(start, source.indexOf("`;", start));
   const style = document.createElement("style");
@@ -185,11 +185,11 @@ async function main() {
 
     const pane = document.createElement("article");
     pane.className = "markdown-body";
-    pane.setAttribute("data-preview-theme", theme);
-    pane.setAttribute("data-theme-pack-tone", tone);
+    pane.setAttribute("data-pe-theme", theme);
+    pane.setAttribute("data-pe-tone", tone);
     // Same switch the plugin writes from settings.stickyTableHeader, so the
     // long table below can be scrolled inside each panel.
-    pane.setAttribute("data-theme-pack-table-sticky", "true");
+    pane.setAttribute("data-pe-table-sticky", "true");
     paintMermaid(pane, tone);
     pane.innerHTML = PROSE + CODE + TABLE + MERMAID;
 
@@ -197,7 +197,7 @@ async function main() {
     grid.append(section);
   }
 
-  document.title = "Theme Pack tone check — ready";
+  document.title = "Preview and Export tone check — ready";
 }
 
 // Mirrors shouldPaintMermaid() in the plugin: only dark themes get the theme's
@@ -205,9 +205,9 @@ async function main() {
 // is why the host switch changes them but not the dark panels.
 function paintMermaid(pane, tone) {
   if (tone === "dark") {
-    pane.setAttribute("data-theme-pack-mermaid-paint", "true");
+    pane.setAttribute("data-pe-mermaid-paint", "true");
   } else {
-    pane.removeAttribute("data-theme-pack-mermaid-paint");
+    pane.removeAttribute("data-pe-mermaid-paint");
   }
 }
 

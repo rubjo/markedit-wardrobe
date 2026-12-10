@@ -1,5 +1,5 @@
 /**
- * MarkEdit Preview Theme Pack
+ * MarkEdit Preview and Export
  *
  * One plugin, twenty-one preview themes:
  *   Twenty after the markdown.style collection (Atlas, Meridian, Signal,
@@ -8,14 +8,14 @@
  *   Markdown CSS, after simonlc/Markdown-CSS.
  *
  * Selection
- *   Extensions > Preview Theme > pick a theme.
+ *   Extensions > Preview and Export > pick a theme.
  *   The first entry, "Default (no theme)", removes every pack attribute so the
  *   preview is styled only by MarkEdit-preview's GitHub base and by any other
  *   installed theme extension; folding keeps working in that mode.
- *   The choice is remembered in Documents/.markedit-theme-pack.json.
+ *   The choice is remembered in Documents/.markedit-preview-and-export.json.
  *   settings.json can set the initial theme when that state file is absent:
  *
- *     "extension.markeditThemePack": {
+ *     "extension.markeditPreviewAndExport": {
  *       "theme": "slate",
  *       "listFolding": true,
  *       "stickyTableHeader": true,
@@ -31,7 +31,7 @@
  * Sticky table headers
  *   Long tables keep their header row while the preview scrolls. This is
  *   behavior, not theming: it is keyed on its own attribute
- *   [data-theme-pack-table-sticky] and takes its colors from MarkEdit-preview's
+ *   [data-pe-table-sticky] and takes its colors from MarkEdit-preview's
  *   GitHub variables, so it also works in "Default (no theme)" mode and under
  *   other themes. Set "stickyTableHeader": false in settings.json to switch it
  *   off (restart MarkEdit afterwards).
@@ -45,11 +45,12 @@
  *   same for Hx and deeper; H1..H(x-1) keep their content expanded, and the
  *   Hx heading row itself stays visible. Level options are disabled when the
  *   document has no headings at that level or deeper.
- *   The installer registers a pinnable toolbar menu item via
- *   settings.editor.customToolbarItems[].menuName = "Folding Levels".
+ *   The plugin also registers this menu and the theme menu as toolbar buttons
+ *   (MarkEdit.addToolbarItem: "Folding Levels" and "Preview Theme"); add them
+ *   via View > Customize Toolbar.
  *
  * Export
- *   Extensions > Preview Theme > Export Current Theme as HTML… and Export / Print Current Theme as PDF…
+ *   Extensions > Preview and Export > Export Current Theme as HTML… and Export / Print Current Theme as PDF…
  *   Saves a standalone HTML that embeds the active theme CSS, the preview
  *   HTML and (local) images as data URLs, and links the theme's web fonts.
  *   The file includes print CSS, so opening it in a browser and choosing
@@ -61,17 +62,25 @@
  * Tone
  *   Each theme declares a tone: "light" or "dark" ("auto", following the
  *   system appearance, is supported for future themes). The resolved value is
- *   written to .markdown-body[data-theme-pack-tone], and the derived palettes —
+ *   written to .markdown-body[data-pe-tone], and the derived palettes —
  *   fenced-code syntax tokens and mermaid diagrams — read CSS custom
  *   properties keyed on it. Adding a theme therefore means adding a tone, not
  *   hand-picking token colors. MarkEdit-preview initializes mermaid from the OS
- *   appearance, so the plugin also sets [data-theme-pack-mermaid-paint]
+ *   appearance, so the plugin also sets [data-pe-mermaid-paint]
  *   whenever the theme is dark.
  *
  * Install / rebuild
  *   ./scripts/install-theme-pack.sh   (run from the project root)
  *   The installer builds this file, copies it into MarkEdit's scripts folder
- *   and enables the pack. Quit and relaunch MarkEdit afterwards.
+ *   and enables it. Quit and relaunch MarkEdit afterwards.
+ *
+ * Coexistence
+ *   Every DOM attribute, CSS variable, element id, settings key, state file and
+ *   menu title is namespaced (data-pe-*, --pe-*, extension.markeditPreviewAndExport,
+ *   .markedit-preview-and-export.json, "Preview and Export"), so this plugin can
+ *   be installed next to fast01's Preview Theme Pack without clashing settings,
+ *   menus or state. Both packs restyle and decorate the same preview pane, though,
+ *   so enable only one of them at a time.
  *
  * Theme CSS lives in src/theme-pack-themes.css; build-theme-pack.js inlines it
  * here. Do not hand-edit CSS in this file or in dist/.
@@ -79,8 +88,8 @@
 
 const CSS = `
 /* ==========================================================================
-   MarkEdit Preview Theme Pack — theme CSS
-   All rules are scoped to .markdown-body[data-preview-theme="..."], so the
+   MarkEdit Preview and Export — theme CSS
+   All rules are scoped to .markdown-body[data-pe-theme="..."], so the
    "Default (no theme)" option, which removes that attribute, hands the preview
    back to MarkEdit-preview's GitHub base untouched.
 
@@ -105,11 +114,11 @@ const CSS = `
    MarkEdit-preview implements overlay mode with
    .markdown-body.overlay { position: absolute; inset: 0; display: block; z-index: 10000; }
    Overriding position there breaks preview switching and leaves the editor visible. */
-.markdown-body[data-preview-theme] {
+.markdown-body[data-pe-theme] {
   box-sizing: border-box;
 }
 
-.markdown-body[data-preview-theme] li.is-collapsed > :is(ul, ol) {
+.markdown-body[data-pe-theme] li.is-collapsed > :is(ul, ol) {
   display: none;
 }
 
@@ -117,11 +126,11 @@ const CSS = `
    long tables keep their header row even in the "Default (no theme)" mode and
    under someone else's theme. :where() keeps the specificity down to the
    attribute alone, so every theme's own header rule still wins on colors. */
-.markdown-body[data-theme-pack-table-sticky] :where(thead th) {
+.markdown-body[data-pe-table-sticky] :where(thead th) {
   position: sticky;
   /* Negative of the scrolling pane's padding-top, written by the plugin; 0 in
      exported files, where the document scrolls instead of the pane. */
-  top: var(--theme-pack-sticky-top, 0px);
+  top: var(--pe-sticky-top, 0px);
   z-index: 3;
   /* Same fallback chain GitHub's own stylesheet uses: canvas follows the
      current color-scheme, so a stuck header stays opaque in either appearance. */
@@ -134,7 +143,7 @@ const CSS = `
    sticks to that container, so the normal table box has to come back first.
    Trade-off: a very wide table widens the page instead of getting its own
    horizontal scrollbar; "stickyTableHeader": false restores GitHub's behavior. */
-.markdown-body[data-theme-pack-table-sticky] :where(table) {
+.markdown-body[data-pe-table-sticky] :where(table) {
   display: table;
   width: auto;
   max-width: 100%;
@@ -144,28 +153,28 @@ const CSS = `
 /* The stuck header draws its divider with the inset shadow above, so the real
    border between header and first row has to go, or the two read as a double
    line. !important because themes restate the full "border" shorthand. */
-.markdown-body[data-theme-pack-table-sticky] :where(thead th) {
+.markdown-body[data-pe-table-sticky] :where(thead th) {
   border-bottom: 0 !important;
 }
 
-.markdown-body[data-theme-pack-table-sticky] :where(tbody tr:first-child > td) {
+.markdown-body[data-pe-table-sticky] :where(tbody tr:first-child > td) {
   border-top: 0 !important;
 }
 
 /* Heading sections are foldable in every theme. The section wrapper is
    layout-neutral while expanded. */
-.markdown-body[data-preview-theme] .tp-section-content {
+.markdown-body[data-pe-theme] .pe-section-content {
   display: contents;
 }
 
-.markdown-body[data-preview-theme] .tp-section-content[hidden] {
+.markdown-body[data-pe-theme] .pe-section-content[hidden] {
   display: none;
 }
 
 /* Fold triangles (headings and lists): hidden until the row is hovered or
    focused. The button's ::after halo reaches back to the text, so the row
    stays hovered while the pointer travels to the triangle. */
-.markdown-body[data-preview-theme] .tp-fold {
+.markdown-body[data-pe-theme] .pe-fold {
   position: absolute;
   z-index: 2;
   display: grid;
@@ -185,7 +194,7 @@ const CSS = `
   transition: color 0.15s ease, opacity 0.15s ease;
 }
 
-.markdown-body[data-preview-theme] .tp-fold::before {
+.markdown-body[data-pe-theme] .pe-fold::before {
   content: "";
   width: 0;
   height: 0;
@@ -195,50 +204,50 @@ const CSS = `
   transform-origin: 35% 50%;
 }
 
-.markdown-body[data-preview-theme] .tp-fold::after {
+.markdown-body[data-pe-theme] .pe-fold::after {
   content: "";
   position: absolute;
   inset: -8px -16px -8px -8px;
 }
 
-.markdown-body[data-preview-theme] .tp-fold[aria-expanded="true"]::before {
+.markdown-body[data-pe-theme] .pe-fold[aria-expanded="true"]::before {
   transform: rotate(90deg);
 }
 
-.markdown-body[data-preview-theme] .tp-fold:hover {
+.markdown-body[data-pe-theme] .pe-fold:hover {
   color: var(--t-accent);
 }
 
-.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6) > .tp-heading-fold {
+.markdown-body[data-pe-theme] :is(h1, h2, h3, h4, h5, h6) > .pe-heading-fold {
   top: calc(var(--t-heading-lh) * 0.5em - 7px);
   left: -22px;
 }
 
-.markdown-body[data-preview-theme] li > .tp-list-fold {
+.markdown-body[data-pe-theme] li > .pe-list-fold {
   top: calc(var(--t-lh) * 0.5em - 7px);
   left: -2.3em;
 }
 
-.markdown-body[data-preview-theme] ol > li > .tp-list-fold {
+.markdown-body[data-pe-theme] ol > li > .pe-list-fold {
   left: -2.9em;
 }
 
-.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6):hover > .tp-heading-fold:not(:disabled),
-.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6):focus-within > .tp-heading-fold:not(:disabled),
-.markdown-body[data-preview-theme] li:hover:not(:has(li:hover)) > .tp-list-fold,
-.markdown-body[data-preview-theme] li:focus-within > .tp-list-fold,
-.markdown-body[data-preview-theme] .tp-fold:focus-visible {
+.markdown-body[data-pe-theme] :is(h1, h2, h3, h4, h5, h6):hover > .pe-heading-fold:not(:disabled),
+.markdown-body[data-pe-theme] :is(h1, h2, h3, h4, h5, h6):focus-within > .pe-heading-fold:not(:disabled),
+.markdown-body[data-pe-theme] li:hover:not(:has(li:hover)) > .pe-list-fold,
+.markdown-body[data-pe-theme] li:focus-within > .pe-list-fold,
+.markdown-body[data-pe-theme] .pe-fold:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }
 
-.markdown-body[data-preview-theme] .tp-fold:disabled {
+.markdown-body[data-pe-theme] .pe-fold:disabled {
   opacity: 0;
   pointer-events: none;
 }
 
 @media (hover: none) {
-  .markdown-body[data-preview-theme] .tp-fold:not(:disabled) {
+  .markdown-body[data-pe-theme] .pe-fold:not(:disabled) {
     opacity: 1;
     pointer-events: auto;
   }
@@ -246,21 +255,21 @@ const CSS = `
 
 /* Page / overscroll surface, only while the overlay preview is active. The
    plugin writes the tone as the attribute value and the theme background as
-   --theme-pack-surface-bg on <html>. */
-html[data-theme-pack-surface],
-body[data-theme-pack-surface] {
-  background: var(--theme-pack-surface-bg, canvas) !important;
+   --pe-surface-bg on <html>. */
+html[data-pe-surface],
+body[data-pe-surface] {
+  background: var(--pe-surface-bg, canvas) !important;
 }
 
-html[data-theme-pack-surface="dark"],
-body[data-theme-pack-surface="dark"] {
+html[data-pe-surface="dark"],
+body[data-pe-surface="dark"] {
   color-scheme: dark;
 }
 
 /* ---------- 2. tone-driven palettes ---------- */
-/* The resolved tone is written to .markdown-body[data-theme-pack-tone]. Light
+/* The resolved tone is written to .markdown-body[data-pe-tone]. Light
    is the fallback; dark overrides it; a theme can override either afterwards. */
-.markdown-body[data-preview-theme] {
+.markdown-body[data-pe-theme] {
   --code-fg: #24292e;
   --code-keyword: #d73a49;
   --code-entity: #6f42c1;
@@ -287,7 +296,7 @@ body[data-theme-pack-surface="dark"] {
   --mermaid-note-text: #333333;
 }
 
-.markdown-body[data-theme-pack-tone="dark"] {
+.markdown-body[data-pe-tone="dark"] {
   --code-fg: #c9d1d9;
   --code-keyword: #ff7b72;
   --code-entity: #d2a8ff;
@@ -316,7 +325,7 @@ body[data-theme-pack-surface="dark"] {
 }
 
 /* ---------- 3. theme engine ---------- */
-.markdown-body[data-preview-theme] {
+.markdown-body[data-pe-theme] {
   /* Defaults; every theme overrides most of these. */
   --t-bg: #ffffff;
   --t-text: #1f2328;
@@ -375,21 +384,21 @@ body[data-theme-pack-surface="dark"] {
    overlay and side-by-side preview, unlike percentage padding on the pane.
    Folded-section wrappers are display:contents, so their children count as
    top-level too. */
-.markdown-body[data-preview-theme] > *,
-.markdown-body[data-preview-theme] .tp-section-content > * {
+.markdown-body[data-pe-theme] > *,
+.markdown-body[data-pe-theme] .pe-section-content > * {
   max-width: var(--t-measure);
   margin-inline: auto;
 }
 
-.markdown-body[data-preview-theme] ::selection {
+.markdown-body[data-pe-theme] ::selection {
   background: color-mix(in srgb, var(--t-accent) 28%, transparent);
 }
 
-.markdown-body[data-preview-theme] p {
+.markdown-body[data-pe-theme] p {
   margin-block: 0 1em;
 }
 
-.markdown-body[data-preview-theme] :is(h1, h2, h3, h4, h5, h6) {
+.markdown-body[data-pe-theme] :is(h1, h2, h3, h4, h5, h6) {
   position: relative;
   margin-block: 1.6em 0.6em;
   padding-bottom: 0;
@@ -400,38 +409,38 @@ body[data-theme-pack-surface="dark"] {
   line-height: var(--t-heading-lh);
 }
 
-.markdown-body[data-preview-theme] h1 { font-size: 2.1em; margin-top: 0; }
-.markdown-body[data-preview-theme] h2 { font-size: 1.5em; }
-.markdown-body[data-preview-theme] h3 { font-size: 1.25em; }
-.markdown-body[data-preview-theme] h4 { font-size: 1.08em; }
-.markdown-body[data-preview-theme] h5 { font-size: 1em; }
-.markdown-body[data-preview-theme] h6 { font-size: 0.9em; color: var(--t-muted); }
+.markdown-body[data-pe-theme] h1 { font-size: 2.1em; margin-top: 0; }
+.markdown-body[data-pe-theme] h2 { font-size: 1.5em; }
+.markdown-body[data-pe-theme] h3 { font-size: 1.25em; }
+.markdown-body[data-pe-theme] h4 { font-size: 1.08em; }
+.markdown-body[data-pe-theme] h5 { font-size: 1em; }
+.markdown-body[data-pe-theme] h6 { font-size: 0.9em; color: var(--t-muted); }
 
-.markdown-body[data-preview-theme] a {
+.markdown-body[data-pe-theme] a {
   color: var(--t-link);
   text-decoration: none;
   text-underline-offset: 0.15em;
 }
 
-.markdown-body[data-preview-theme] a:hover {
+.markdown-body[data-pe-theme] a:hover {
   text-decoration: underline;
 }
 
-.markdown-body[data-preview-theme] :is(strong, b) {
+.markdown-body[data-pe-theme] :is(strong, b) {
   font-weight: 700;
 }
 
-.markdown-body[data-preview-theme] del {
+.markdown-body[data-pe-theme] del {
   color: var(--t-muted);
 }
 
-.markdown-body[data-preview-theme] mark {
+.markdown-body[data-pe-theme] mark {
   padding: 0 0.15em;
   background: color-mix(in srgb, var(--t-accent) 26%, transparent);
   color: inherit;
 }
 
-.markdown-body[data-preview-theme] code {
+.markdown-body[data-pe-theme] code {
   padding: 0.15em 0.35em;
   border-radius: var(--t-radius);
   background: var(--t-code-bg);
@@ -440,7 +449,7 @@ body[data-theme-pack-surface="dark"] {
   font-size: 0.86em;
 }
 
-.markdown-body[data-preview-theme] kbd {
+.markdown-body[data-pe-theme] kbd {
   padding: 0.1em 0.4em;
   border: 1px solid var(--t-border-strong);
   border-radius: var(--t-radius);
@@ -451,7 +460,7 @@ body[data-theme-pack-surface="dark"] {
   font-size: 0.8em;
 }
 
-.markdown-body[data-preview-theme] pre {
+.markdown-body[data-pe-theme] pre {
   margin-block: 0 1.2em;
   padding: 14px 16px;
   overflow: auto;
@@ -462,7 +471,7 @@ body[data-theme-pack-surface="dark"] {
   line-height: 1.55;
 }
 
-.markdown-body[data-preview-theme] pre code {
+.markdown-body[data-pe-theme] pre code {
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -470,7 +479,7 @@ body[data-theme-pack-surface="dark"] {
   font-size: inherit;
 }
 
-.markdown-body[data-preview-theme] blockquote {
+.markdown-body[data-pe-theme] blockquote {
   margin-block: 0 1.2em;
   padding: 0.1em 0 0.1em 1em;
   border-left: 3px solid var(--t-quote-border);
@@ -478,36 +487,36 @@ body[data-theme-pack-surface="dark"] {
   color: var(--t-quote-fg);
 }
 
-.markdown-body[data-preview-theme] blockquote > :last-child {
+.markdown-body[data-pe-theme] blockquote > :last-child {
   margin-bottom: 0;
 }
 
-.markdown-body[data-preview-theme] :is(ul, ol) {
+.markdown-body[data-pe-theme] :is(ul, ol) {
   margin-block: 0 1em;
   padding-left: 1.6em;
 }
 
-.markdown-body[data-preview-theme] :is(ul, ol) :is(ul, ol) {
+.markdown-body[data-pe-theme] :is(ul, ol) :is(ul, ol) {
   margin-block: 0.25em 0;
 }
 
-.markdown-body[data-preview-theme] li {
+.markdown-body[data-pe-theme] li {
   position: relative;
 }
 
-.markdown-body[data-preview-theme] li + li {
+.markdown-body[data-pe-theme] li + li {
   margin-top: 0.25em;
 }
 
-.markdown-body[data-preview-theme] li::marker {
+.markdown-body[data-pe-theme] li::marker {
   color: var(--t-muted);
 }
 
-.markdown-body[data-preview-theme] .task-list-item-checkbox {
+.markdown-body[data-pe-theme] .task-list-item-checkbox {
   accent-color: var(--t-accent);
 }
 
-.markdown-body[data-preview-theme] hr {
+.markdown-body[data-pe-theme] hr {
   height: 0;
   margin-block: 2em;
   overflow: visible;
@@ -516,11 +525,11 @@ body[data-theme-pack-surface="dark"] {
   background: none;
 }
 
-.markdown-body[data-preview-theme] img {
+.markdown-body[data-pe-theme] img {
   background: transparent;
 }
 
-.markdown-body[data-preview-theme] table {
+.markdown-body[data-pe-theme] table {
   display: table;
   width: 100%;
   margin-block: 0 1.4em;
@@ -530,36 +539,36 @@ body[data-theme-pack-surface="dark"] {
   line-height: 1.5;
 }
 
-.markdown-body[data-preview-theme] table tr:nth-child(n) {
+.markdown-body[data-pe-theme] table tr:nth-child(n) {
   border-top: 0;
   background-color: transparent;
 }
 
-.markdown-body[data-preview-theme] :is(th, td) {
+.markdown-body[data-pe-theme] :is(th, td) {
   padding: 0.5em 0.75em;
   border: 1px solid var(--t-border);
   vertical-align: top;
 }
 
-.markdown-body[data-preview-theme] th {
+.markdown-body[data-pe-theme] th {
   background-color: var(--t-table-head-bg);
   color: var(--t-table-head-fg);
   font-weight: 600;
 }
 
-.markdown-body[data-preview-theme] th:not([align]):not([style*="text-align"]) {
+.markdown-body[data-pe-theme] th:not([align]):not([style*="text-align"]) {
   text-align: left;
 }
 
-.markdown-body[data-preview-theme] tbody tr:nth-child(even) > td {
+.markdown-body[data-pe-theme] tbody tr:nth-child(even) > td {
   background-color: var(--t-zebra);
 }
 
-.markdown-body[data-preview-theme] details summary {
+.markdown-body[data-pe-theme] details summary {
   cursor: pointer;
 }
 
-.markdown-body[data-preview-theme] :is(.footnotes, section.footnotes) {
+.markdown-body[data-pe-theme] :is(.footnotes, section.footnotes) {
   border-top: 1px solid var(--t-border);
   color: var(--t-muted);
   font-size: 0.86em;
@@ -568,7 +577,7 @@ body[data-theme-pack-surface="dark"] {
 /* ---------- 4. themes ---------- */
 
 /* Atlas — navy headings, teal links, ruled report tables */
-.markdown-body[data-preview-theme="atlas"] {
+.markdown-body[data-pe-theme="atlas"] {
   --t-bg: #ffffff;
   --t-text: #1f2933;
   --t-heading: #102a43;
@@ -581,12 +590,12 @@ body[data-theme-pack-surface="dark"] {
   --t-table-head-bg: #102a43;
   --t-table-head-fg: #ffffff;
 }
-.markdown-body[data-preview-theme="atlas"] h1 { padding-bottom: 0.3em; border-bottom: 3px solid #102a43; }
-.markdown-body[data-preview-theme="atlas"] h2 { padding-top: 0.9em; border-top: 1px solid #bcccdc; }
-.markdown-body[data-preview-theme="atlas"] :is(th, td) { border-width: 0 0 1px; }
+.markdown-body[data-pe-theme="atlas"] h1 { padding-bottom: 0.3em; border-bottom: 3px solid #102a43; }
+.markdown-body[data-pe-theme="atlas"] h2 { padding-top: 0.9em; border-top: 1px solid #bcccdc; }
+.markdown-body[data-pe-theme="atlas"] :is(th, td) { border-width: 0 0 1px; }
 
 /* Meridian — Manrope with deep green headings on warm white */
-.markdown-body[data-preview-theme="meridian"] {
+.markdown-body[data-pe-theme="meridian"] {
   --t-bg: #fdfcfa;
   --t-text: #2a2a2a;
   --t-heading: #163a2f;
@@ -596,11 +605,11 @@ body[data-theme-pack-surface="dark"] {
   --t-font-body: "Manrope", -apple-system, "Helvetica Neue", Arial, sans-serif;
   --t-lh: 1.65;
 }
-.markdown-body[data-preview-theme="meridian"] h1 { font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; }
-.markdown-body[data-preview-theme="meridian"] h2 { color: #1d6b4f; }
+.markdown-body[data-pe-theme="meridian"] h1 { font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; }
+.markdown-body[data-pe-theme="meridian"] h2 { color: #1d6b4f; }
 
 /* Signal — black text, one orange accent, bar beside the title */
-.markdown-body[data-preview-theme="signal"] {
+.markdown-body[data-pe-theme="signal"] {
   --t-bg: #ffffff;
   --t-text: #141414;
   --t-heading: #141414;
@@ -611,8 +620,8 @@ body[data-theme-pack-surface="dark"] {
   --t-table-head-bg: #fdecdf;
   --t-quote-border: #e8590c;
 }
-.markdown-body[data-preview-theme="signal"] h1 { padding-left: 0.45em; border-left: 6px solid #e8590c; }
-.markdown-body[data-preview-theme="signal"] h2::after {
+.markdown-body[data-pe-theme="signal"] h1 { padding-left: 0.45em; border-left: 6px solid #e8590c; }
+.markdown-body[data-pe-theme="signal"] h2::after {
   content: "";
   display: block;
   width: 2.2em;
@@ -622,7 +631,7 @@ body[data-theme-pack-surface="dark"] {
 }
 
 /* Handbook — documentation site look with violet links */
-.markdown-body[data-preview-theme="handbook"] {
+.markdown-body[data-pe-theme="handbook"] {
   --t-bg: #ffffff;
   --t-text: #24292f;
   --t-heading: #1b1f24;
@@ -636,12 +645,12 @@ body[data-theme-pack-surface="dark"] {
   --t-measure: 46em;
   --t-radius: 4px;
 }
-.markdown-body[data-preview-theme="handbook"] h2 { padding-bottom: 0.3em; border-bottom: 1px solid #e1e4e8; }
-.markdown-body[data-preview-theme="handbook"] pre { border-left: 3px solid #5b3fd1; border-radius: 0 4px 4px 0; }
-.markdown-body[data-preview-theme="handbook"] :not(pre) > code { border: 1px solid #e1e4e8; }
+.markdown-body[data-pe-theme="handbook"] h2 { padding-bottom: 0.3em; border-bottom: 1px solid #e1e4e8; }
+.markdown-body[data-pe-theme="handbook"] pre { border-left: 3px solid #5b3fd1; border-radius: 0 4px 4px 0; }
+.markdown-body[data-pe-theme="handbook"] :not(pre) > code { border: 1px solid #e1e4e8; }
 
 /* Mono — everything monospace, plain and precise */
-.markdown-body[data-preview-theme="mono"] {
+.markdown-body[data-pe-theme="mono"] {
   --t-bg: #fcfcfc;
   --t-text: #222222;
   --t-heading: #111111;
@@ -656,14 +665,14 @@ body[data-theme-pack-surface="dark"] {
   --t-radius: 0;
   --t-heading-weight: 600;
 }
-.markdown-body[data-preview-theme="mono"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0.04em; text-transform: uppercase; }
-.markdown-body[data-preview-theme="mono"] h1 { font-size: 1.6em; }
-.markdown-body[data-preview-theme="mono"] h2 { font-size: 1.25em; }
-.markdown-body[data-preview-theme="mono"] h3 { font-size: 1.05em; }
-.markdown-body[data-preview-theme="mono"] code { font-size: 0.95em; }
+.markdown-body[data-pe-theme="mono"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0.04em; text-transform: uppercase; }
+.markdown-body[data-pe-theme="mono"] h1 { font-size: 1.6em; }
+.markdown-body[data-pe-theme="mono"] h2 { font-size: 1.25em; }
+.markdown-body[data-pe-theme="mono"] h3 { font-size: 1.05em; }
+.markdown-body[data-pe-theme="mono"] code { font-size: 0.95em; }
 
 /* Repo — the look of a README on a code host */
-.markdown-body[data-preview-theme="repo"] {
+.markdown-body[data-pe-theme="repo"] {
   --t-bg: #ffffff;
   --t-text: #1f2328;
   --t-heading: #1f2328;
@@ -681,13 +690,13 @@ body[data-theme-pack-surface="dark"] {
   --t-table-head-bg: #ffffff;
   --t-quote-border: #d1d9e0;
 }
-.markdown-body[data-preview-theme="repo"] :is(h1, h2) { padding-bottom: 0.3em; border-bottom: 1px solid #d1d9e0; }
-.markdown-body[data-preview-theme="repo"] h1 { font-size: 2em; }
-.markdown-body[data-preview-theme="repo"] blockquote { border-left-width: 0.25em; }
-.markdown-body[data-preview-theme="repo"] .tp-fold:hover { color: #0969da; }
+.markdown-body[data-pe-theme="repo"] :is(h1, h2) { padding-bottom: 0.3em; border-bottom: 1px solid #d1d9e0; }
+.markdown-body[data-pe-theme="repo"] h1 { font-size: 2em; }
+.markdown-body[data-pe-theme="repo"] blockquote { border-left-width: 0.25em; }
+.markdown-body[data-pe-theme="repo"] .pe-fold:hover { color: #0969da; }
 
 /* Folio — book chapter: Fraunces titles over Libre Baskerville */
-.markdown-body[data-preview-theme="folio"] {
+.markdown-body[data-pe-theme="folio"] {
   --t-bg: #f7f3ec;
   --t-text: #2c2825;
   --t-heading: #2c2825;
@@ -701,16 +710,16 @@ body[data-theme-pack-surface="dark"] {
   --t-heading-weight: 600;
   --t-quote-border: #8c6a3f;
 }
-.markdown-body[data-preview-theme="folio"] h1 { text-align: center; }
-.markdown-body[data-preview-theme="folio"] > hr,
-.markdown-body[data-preview-theme="folio"] .tp-section-content > hr {
+.markdown-body[data-pe-theme="folio"] h1 { text-align: center; }
+.markdown-body[data-pe-theme="folio"] > hr,
+.markdown-body[data-pe-theme="folio"] .pe-section-content > hr {
   max-width: 6em;
   margin-block: 2.6em;
   border-top-color: #8c6a3f;
 }
 
 /* Journal — Crimson Pro, centred title, small-cap headings */
-.markdown-body[data-preview-theme="journal"] {
+.markdown-body[data-pe-theme="journal"] {
   --t-bg: #fffdf9;
   --t-text: #1e1e1e;
   --t-heading: #1e1e1e;
@@ -723,15 +732,15 @@ body[data-theme-pack-surface="dark"] {
   --t-heading-weight: 600;
   --t-table-head-bg: #fffdf9;
 }
-.markdown-body[data-preview-theme="journal"] h1 { text-align: center; }
-.markdown-body[data-preview-theme="journal"] h2 { font-variant: small-caps; letter-spacing: 0.05em; }
-.markdown-body[data-preview-theme="journal"] table { font-size: 0.88em; }
-.markdown-body[data-preview-theme="journal"] :is(th, td) { border-width: 0; }
-.markdown-body[data-preview-theme="journal"] thead th { border-top: 1.5px solid #1e1e1e; border-bottom: 1px solid #1e1e1e; }
-.markdown-body[data-preview-theme="journal"] tbody tr:last-child > td { border-bottom: 1.5px solid #1e1e1e; }
+.markdown-body[data-pe-theme="journal"] h1 { text-align: center; }
+.markdown-body[data-pe-theme="journal"] h2 { font-variant: small-caps; letter-spacing: 0.05em; }
+.markdown-body[data-pe-theme="journal"] table { font-size: 0.88em; }
+.markdown-body[data-pe-theme="journal"] :is(th, td) { border-width: 0; }
+.markdown-body[data-pe-theme="journal"] thead th { border-top: 1.5px solid #1e1e1e; border-bottom: 1px solid #1e1e1e; }
+.markdown-body[data-pe-theme="journal"] tbody tr:last-child > td { border-bottom: 1.5px solid #1e1e1e; }
 
 /* Paper — warm serif, the feel of a printed page */
-.markdown-body[data-preview-theme="paper"] {
+.markdown-body[data-pe-theme="paper"] {
   --t-bg: #fbf8f1;
   --t-text: #2b2622;
   --t-heading: #1f1a17;
@@ -745,10 +754,10 @@ body[data-theme-pack-surface="dark"] {
   --t-heading-weight: 600;
   --t-quote-border: #c58b5a;
 }
-.markdown-body[data-preview-theme="paper"] h1 { padding-bottom: 0.3em; border-bottom: 1px solid #c58b5a; }
+.markdown-body[data-pe-theme="paper"] h1 { padding-bottom: 0.3em; border-bottom: 1px solid #c58b5a; }
 
 /* Scholar — Garamond, justified text, academic tone */
-.markdown-body[data-preview-theme="scholar"] {
+.markdown-body[data-pe-theme="scholar"] {
   --t-bg: #fffdf8;
   --t-text: #1a1a1a;
   --t-heading: #1a1a1a;
@@ -764,11 +773,11 @@ body[data-theme-pack-surface="dark"] {
   --t-heading-weight: 600;
   --t-table-head-bg: #f5f0e6;
 }
-.markdown-body[data-preview-theme="scholar"] p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
-.markdown-body[data-preview-theme="scholar"] h1 { text-align: center; font-weight: 500; }
+.markdown-body[data-pe-theme="scholar"] p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.markdown-body[data-pe-theme="scholar"] h1 { text-align: center; font-weight: 500; }
 
 /* Linen — soft neutrals, Karla, rounded quotes and code */
-.markdown-body[data-preview-theme="linen"] {
+.markdown-body[data-pe-theme="linen"] {
   --t-bg: #faf9f6;
   --t-text: #3a3733;
   --t-heading: #2b2926;
@@ -783,13 +792,13 @@ body[data-theme-pack-surface="dark"] {
   --t-quote-bg: #f1eee8;
   --t-quote-fg: #3a3733;
 }
-.markdown-body[data-preview-theme="linen"] h1 { font-size: 1.6em; }
-.markdown-body[data-preview-theme="linen"] h2 { font-size: 1.3em; }
-.markdown-body[data-preview-theme="linen"] h3 { font-size: 1.1em; }
-.markdown-body[data-preview-theme="linen"] blockquote { padding: 0.8em 1.1em; border-left: 0; border-radius: 8px; }
+.markdown-body[data-pe-theme="linen"] h1 { font-size: 1.6em; }
+.markdown-body[data-pe-theme="linen"] h2 { font-size: 1.3em; }
+.markdown-body[data-pe-theme="linen"] h3 { font-size: 1.1em; }
+.markdown-body[data-pe-theme="linen"] blockquote { padding: 0.8em 1.1em; border-left: 0; border-radius: 8px; }
 
 /* Minimal — quiet type and generous space */
-.markdown-body[data-preview-theme="minimal"] {
+.markdown-body[data-pe-theme="minimal"] {
   --t-bg: #ffffff;
   --t-text: #262626;
   --t-heading: #111111;
@@ -805,16 +814,16 @@ body[data-theme-pack-surface="dark"] {
   --t-table-head-bg: #ffffff;
   --t-quote-border: #d4d4d4;
 }
-.markdown-body[data-preview-theme="minimal"] :is(p, ul, ol, pre, blockquote, table) { margin-bottom: 1.5em; }
-.markdown-body[data-preview-theme="minimal"] :is(h1, h2, h3, h4, h5, h6) { margin-top: 2.2em; }
-.markdown-body[data-preview-theme="minimal"] h1 { margin-top: 0; font-size: 1.9em; }
-.markdown-body[data-preview-theme="minimal"] a { text-decoration: underline; text-decoration-color: #a3a3a3; }
-.markdown-body[data-preview-theme="minimal"] a:hover { text-decoration-color: currentColor; }
-.markdown-body[data-preview-theme="minimal"] :is(th, td) { border-width: 0 0 1px; }
-.markdown-body[data-preview-theme="minimal"] .tp-fold:hover { color: #111111; }
+.markdown-body[data-pe-theme="minimal"] :is(p, ul, ol, pre, blockquote, table) { margin-bottom: 1.5em; }
+.markdown-body[data-pe-theme="minimal"] :is(h1, h2, h3, h4, h5, h6) { margin-top: 2.2em; }
+.markdown-body[data-pe-theme="minimal"] h1 { margin-top: 0; font-size: 1.9em; }
+.markdown-body[data-pe-theme="minimal"] a { text-decoration: underline; text-decoration-color: #a3a3a3; }
+.markdown-body[data-pe-theme="minimal"] a:hover { text-decoration-color: currentColor; }
+.markdown-body[data-pe-theme="minimal"] :is(th, td) { border-width: 0 0 1px; }
+.markdown-body[data-pe-theme="minimal"] .pe-fold:hover { color: #111111; }
 
 /* Slate — clean sans, cool greys, no fuss */
-.markdown-body[data-preview-theme="slate"] {
+.markdown-body[data-pe-theme="slate"] {
   --t-bg: #ffffff;
   --t-text: #1f2937;
   --t-heading: #111827;
@@ -830,7 +839,7 @@ body[data-theme-pack-surface="dark"] {
 }
 
 /* Editorial — magazine headlines with a red accent */
-.markdown-body[data-preview-theme="editorial"] {
+.markdown-body[data-pe-theme="editorial"] {
   --t-bg: #ffffff;
   --t-text: #222222;
   --t-heading: #000000;
@@ -845,12 +854,12 @@ body[data-theme-pack-surface="dark"] {
   --t-quote-border: #b00020;
   --t-quote-fg: #222222;
 }
-.markdown-body[data-preview-theme="editorial"] h1 { font-size: 3em; line-height: 1.05; }
-.markdown-body[data-preview-theme="editorial"] h2 { font-size: 1.7em; }
-.markdown-body[data-preview-theme="editorial"] blockquote { font-family: var(--t-font-heading); font-size: 1.25em; font-style: italic; line-height: 1.45; }
+.markdown-body[data-pe-theme="editorial"] h1 { font-size: 3em; line-height: 1.05; }
+.markdown-body[data-pe-theme="editorial"] h2 { font-size: 1.7em; }
+.markdown-body[data-pe-theme="editorial"] blockquote { font-family: var(--t-font-heading); font-size: 1.25em; font-style: italic; line-height: 1.45; }
 
 /* Pop — bright accent, warm ground, big headings */
-.markdown-body[data-preview-theme="pop"] {
+.markdown-body[data-pe-theme="pop"] {
   --t-bg: #fffbea;
   --t-text: #1b1b1f;
   --t-heading: #1b1b1f;
@@ -866,8 +875,8 @@ body[data-theme-pack-surface="dark"] {
   --t-quote-bg: color-mix(in srgb, #ff5470 10%, #fffbea);
   --t-quote-fg: #1b1b1f;
 }
-.markdown-body[data-preview-theme="pop"] h1 { font-size: 2.6em; letter-spacing: -0.02em; }
-.markdown-body[data-preview-theme="pop"] h1::after {
+.markdown-body[data-pe-theme="pop"] h1 { font-size: 2.6em; letter-spacing: -0.02em; }
+.markdown-body[data-pe-theme="pop"] h1::after {
   content: "";
   display: block;
   width: 3em;
@@ -876,11 +885,11 @@ body[data-theme-pack-surface="dark"] {
   border-radius: 3px;
   background: #ff5470;
 }
-.markdown-body[data-preview-theme="pop"] h2 { font-size: 1.7em; }
-.markdown-body[data-preview-theme="pop"] blockquote { padding: 0.8em 1.1em; border-left: 0; border-radius: 10px; }
+.markdown-body[data-pe-theme="pop"] h2 { font-size: 1.7em; }
+.markdown-body[data-pe-theme="pop"] blockquote { padding: 0.8em 1.1em; border-left: 0; border-radius: 10px; }
 
 /* Swiss — grotesk type, uppercase headings, hard rules */
-.markdown-body[data-preview-theme="swiss"] {
+.markdown-body[data-pe-theme="swiss"] {
   --t-bg: #ffffff;
   --t-text: #111111;
   --t-heading: #111111;
@@ -898,14 +907,14 @@ body[data-theme-pack-surface="dark"] {
   --t-quote-border: #111111;
   --t-quote-fg: #111111;
 }
-.markdown-body[data-preview-theme="swiss"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0.04em; text-transform: uppercase; }
-.markdown-body[data-preview-theme="swiss"] h1 { padding-bottom: 0.25em; border-bottom: 4px solid #111111; }
-.markdown-body[data-preview-theme="swiss"] h2 { padding-top: 0.4em; border-top: 2px solid #111111; font-size: 1.35em; }
-.markdown-body[data-preview-theme="swiss"] hr { border-top: 2px solid #111111; }
-.markdown-body[data-preview-theme="swiss"] blockquote { border-left-width: 4px; }
+.markdown-body[data-pe-theme="swiss"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0.04em; text-transform: uppercase; }
+.markdown-body[data-pe-theme="swiss"] h1 { padding-bottom: 0.25em; border-bottom: 4px solid #111111; }
+.markdown-body[data-pe-theme="swiss"] h2 { padding-top: 0.4em; border-top: 2px solid #111111; font-size: 1.35em; }
+.markdown-body[data-pe-theme="swiss"] hr { border-top: 2px solid #111111; }
+.markdown-body[data-pe-theme="swiss"] blockquote { border-left-width: 4px; }
 
 /* Carbon — dark neutral with soft blue links */
-.markdown-body[data-preview-theme="carbon"] {
+.markdown-body[data-pe-theme="carbon"] {
   --t-bg: #161618;
   --t-text: #e6e6e6;
   --t-heading: #ffffff;
@@ -922,7 +931,7 @@ body[data-theme-pack-surface="dark"] {
 }
 
 /* Ember — warm dark ground with an amber accent */
-.markdown-body[data-preview-theme="ember"] {
+.markdown-body[data-pe-theme="ember"] {
   --t-bg: #1c1917;
   --t-text: #e7e0d8;
   --t-heading: #fff4ea;
@@ -943,10 +952,10 @@ body[data-theme-pack-surface="dark"] {
   --code-comment: #8f857c;
   color-scheme: dark;
 }
-.markdown-body[data-preview-theme="ember"] h1 { padding-bottom: 0.3em; border-bottom: 2px solid #f59e4b; }
+.markdown-body[data-pe-theme="ember"] h1 { padding-bottom: 0.3em; border-bottom: 2px solid #f59e4b; }
 
 /* Nocturne — navy night mode with a gold accent */
-.markdown-body[data-preview-theme="nocturne"] {
+.markdown-body[data-pe-theme="nocturne"] {
   --t-bg: #0f1a2b;
   --t-text: #e8e6df;
   --t-heading: #ffffff;
@@ -964,7 +973,7 @@ body[data-theme-pack-surface="dark"] {
 }
 
 /* Terminal — green on black, prompt-style headings */
-.markdown-body[data-preview-theme="terminal"] {
+.markdown-body[data-pe-theme="terminal"] {
   --t-bg: #0b0f0c;
   --t-text: #b7f5c2;
   --t-heading: #dfffe6;
@@ -988,16 +997,16 @@ body[data-theme-pack-surface="dark"] {
   --code-comment: #5f8a69;
   color-scheme: dark;
 }
-.markdown-body[data-preview-theme="terminal"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0.03em; text-transform: uppercase; }
-.markdown-body[data-preview-theme="terminal"] h1 { font-size: 1.6em; }
-.markdown-body[data-preview-theme="terminal"] h2 { font-size: 1.25em; }
-.markdown-body[data-preview-theme="terminal"] h3 { font-size: 1.05em; }
-.markdown-body[data-preview-theme="terminal"] h1::before { content: "$ "; color: #33d17a; }
-.markdown-body[data-preview-theme="terminal"] h2::before { content: "> "; color: #33d17a; }
-.markdown-body[data-preview-theme="terminal"] code { font-size: 0.95em; }
+.markdown-body[data-pe-theme="terminal"] :is(h1, h2, h3, h4, h5, h6) { letter-spacing: 0.03em; text-transform: uppercase; }
+.markdown-body[data-pe-theme="terminal"] h1 { font-size: 1.6em; }
+.markdown-body[data-pe-theme="terminal"] h2 { font-size: 1.25em; }
+.markdown-body[data-pe-theme="terminal"] h3 { font-size: 1.05em; }
+.markdown-body[data-pe-theme="terminal"] h1::before { content: "$ "; color: #33d17a; }
+.markdown-body[data-pe-theme="terminal"] h2::before { content: "> "; color: #33d17a; }
+.markdown-body[data-pe-theme="terminal"] code { font-size: 0.95em; }
 
 /* Markdown CSS — after simonlc/Markdown-CSS: Georgia, quiet blue links */
-.markdown-body[data-preview-theme="markdown-css"] {
+.markdown-body[data-pe-theme="markdown-css"] {
   --t-bg: #fefefe;
   --t-text: #444444;
   --t-heading: #111111;
@@ -1017,38 +1026,38 @@ body[data-theme-pack-surface="dark"] {
   --t-quote-border: #eeeeee;
   --t-quote-fg: #666666;
 }
-.markdown-body[data-preview-theme="markdown-css"] ::selection { background: rgba(255, 255, 0, 0.3); color: #000000; }
-.markdown-body[data-preview-theme="markdown-css"] a::selection { color: #0645ad; }
-.markdown-body[data-preview-theme="markdown-css"] p { margin-block: 1em; }
-.markdown-body[data-preview-theme="markdown-css"] :is(h1, h2, h3, h4, h5, h6) { margin-block: 0.83em 0.6em; }
-.markdown-body[data-preview-theme="markdown-css"] :is(h4, h5, h6) { font-weight: 700; }
-.markdown-body[data-preview-theme="markdown-css"] h1 { font-size: 2.5em; }
-.markdown-body[data-preview-theme="markdown-css"] h2 { font-size: 2em; }
-.markdown-body[data-preview-theme="markdown-css"] h3 { font-size: 1.5em; }
-.markdown-body[data-preview-theme="markdown-css"] h4 { font-size: 1.2em; }
-.markdown-body[data-preview-theme="markdown-css"] h5 { font-size: 1em; }
-.markdown-body[data-preview-theme="markdown-css"] h6 { font-size: 0.9em; color: #111111; }
-.markdown-body[data-preview-theme="markdown-css"] a:visited { color: #0b0080; }
-.markdown-body[data-preview-theme="markdown-css"] a:hover { color: #0066ee; text-decoration: none; }
-.markdown-body[data-preview-theme="markdown-css"] a:active { color: #faa700; }
-.markdown-body[data-preview-theme="markdown-css"] blockquote { padding-left: 3em; border-left: 0.5em solid #eeeeee; }
-.markdown-body[data-preview-theme="markdown-css"] hr { margin-block: 1em; border-top: 1px solid #aaaaaa; border-bottom: 1px solid #eeeeee; }
-.markdown-body[data-preview-theme="markdown-css"] code { padding: 0; font-size: 0.98em; }
-.markdown-body[data-preview-theme="markdown-css"] pre { padding: 0; white-space: pre-wrap; overflow-wrap: break-word; font-size: 0.98em; }
-.markdown-body[data-preview-theme="markdown-css"] :is(ul, ol) { margin-block: 1em; padding-left: 2em; }
-.markdown-body[data-preview-theme="markdown-css"] mark { background: #ffff00; color: #000000; font-style: italic; font-weight: 700; }
-.markdown-body[data-preview-theme="markdown-css"] ins { background: #ffff99; color: #000000; text-decoration: none; }
-.markdown-body[data-preview-theme="markdown-css"] th { font-weight: 700; }
+.markdown-body[data-pe-theme="markdown-css"] ::selection { background: rgba(255, 255, 0, 0.3); color: #000000; }
+.markdown-body[data-pe-theme="markdown-css"] a::selection { color: #0645ad; }
+.markdown-body[data-pe-theme="markdown-css"] p { margin-block: 1em; }
+.markdown-body[data-pe-theme="markdown-css"] :is(h1, h2, h3, h4, h5, h6) { margin-block: 0.83em 0.6em; }
+.markdown-body[data-pe-theme="markdown-css"] :is(h4, h5, h6) { font-weight: 700; }
+.markdown-body[data-pe-theme="markdown-css"] h1 { font-size: 2.5em; }
+.markdown-body[data-pe-theme="markdown-css"] h2 { font-size: 2em; }
+.markdown-body[data-pe-theme="markdown-css"] h3 { font-size: 1.5em; }
+.markdown-body[data-pe-theme="markdown-css"] h4 { font-size: 1.2em; }
+.markdown-body[data-pe-theme="markdown-css"] h5 { font-size: 1em; }
+.markdown-body[data-pe-theme="markdown-css"] h6 { font-size: 0.9em; color: #111111; }
+.markdown-body[data-pe-theme="markdown-css"] a:visited { color: #0b0080; }
+.markdown-body[data-pe-theme="markdown-css"] a:hover { color: #0066ee; text-decoration: none; }
+.markdown-body[data-pe-theme="markdown-css"] a:active { color: #faa700; }
+.markdown-body[data-pe-theme="markdown-css"] blockquote { padding-left: 3em; border-left: 0.5em solid #eeeeee; }
+.markdown-body[data-pe-theme="markdown-css"] hr { margin-block: 1em; border-top: 1px solid #aaaaaa; border-bottom: 1px solid #eeeeee; }
+.markdown-body[data-pe-theme="markdown-css"] code { padding: 0; font-size: 0.98em; }
+.markdown-body[data-pe-theme="markdown-css"] pre { padding: 0; white-space: pre-wrap; overflow-wrap: break-word; font-size: 0.98em; }
+.markdown-body[data-pe-theme="markdown-css"] :is(ul, ol) { margin-block: 1em; padding-left: 2em; }
+.markdown-body[data-pe-theme="markdown-css"] mark { background: #ffff00; color: #000000; font-style: italic; font-weight: 700; }
+.markdown-body[data-pe-theme="markdown-css"] ins { background: #ffff99; color: #000000; text-decoration: none; }
+.markdown-body[data-pe-theme="markdown-css"] th { font-weight: 700; }
 
 @media print {
-  .markdown-body[data-preview-theme="markdown-css"] a[href^="http"]::after {
+  .markdown-body[data-pe-theme="markdown-css"] a[href^="http"]::after {
     content: " (" attr(href) ")";
   }
 }
 
 /* ---------- dark themes print as dark text on a white page ---------- */
 @media print {
-  .markdown-body[data-preview-theme][data-theme-pack-tone="dark"] {
+  .markdown-body[data-pe-theme][data-pe-tone="dark"] {
     --t-bg: #ffffff;
     --t-text: #1a1a1a;
     --t-heading: #000000;
@@ -1081,70 +1090,70 @@ body[data-theme-pack-surface="dark"] {
    MarkEdit-preview applies GitHub's light highlight.js palette when the host
    appearance is light, which leaves strings/comments nearly invisible on a dark
    preview theme. Every token color comes from the --code-* variables, so the
-   palette follows .markdown-body[data-theme-pack-tone] instead of the host.
+   palette follows .markdown-body[data-pe-tone] instead of the host.
    ========================================================================== */
-.markdown-body[data-preview-theme] pre code.hljs {
+.markdown-body[data-pe-theme] pre code.hljs {
   color: var(--code-fg);
   background: transparent;
 }
 
-.markdown-body[data-preview-theme] :is(.hljs-doctag, .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-variable.language_) {
+.markdown-body[data-pe-theme] :is(.hljs-doctag, .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type, .hljs-variable.language_) {
   color: var(--code-keyword);
 }
 
-.markdown-body[data-preview-theme] :is(.hljs-title, .hljs-title.class_, .hljs-title.class_.inherited__, .hljs-title.function_) {
+.markdown-body[data-pe-theme] :is(.hljs-title, .hljs-title.class_, .hljs-title.class_.inherited__, .hljs-title.function_) {
   color: var(--code-entity);
 }
 
-.markdown-body[data-preview-theme] :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-variable, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id) {
+.markdown-body[data-pe-theme] :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-variable, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id) {
   color: var(--code-constant);
 }
 
-.markdown-body[data-preview-theme] :is(.hljs-regexp, .hljs-string) {
+.markdown-body[data-pe-theme] :is(.hljs-regexp, .hljs-string) {
   color: var(--code-string);
 }
 
-.markdown-body[data-preview-theme] :is(.hljs-built_in, .hljs-symbol) {
+.markdown-body[data-pe-theme] :is(.hljs-built_in, .hljs-symbol) {
   color: var(--code-symbol);
 }
 
-.markdown-body[data-preview-theme] :is(.hljs-comment, .hljs-code, .hljs-formula) {
+.markdown-body[data-pe-theme] :is(.hljs-comment, .hljs-code, .hljs-formula) {
   color: var(--code-comment);
 }
 
-.markdown-body[data-preview-theme] :is(.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo) {
+.markdown-body[data-pe-theme] :is(.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo) {
   color: var(--code-tag);
 }
 
-.markdown-body[data-preview-theme] .hljs-subst {
+.markdown-body[data-pe-theme] .hljs-subst {
   color: var(--code-fg);
 }
 
-.markdown-body[data-preview-theme] .hljs-section {
+.markdown-body[data-pe-theme] .hljs-section {
   color: var(--code-section);
   font-weight: bold;
 }
 
-.markdown-body[data-preview-theme] .hljs-bullet {
+.markdown-body[data-pe-theme] .hljs-bullet {
   color: var(--code-bullet);
 }
 
-.markdown-body[data-preview-theme] .hljs-emphasis {
+.markdown-body[data-pe-theme] .hljs-emphasis {
   color: var(--code-fg);
   font-style: italic;
 }
 
-.markdown-body[data-preview-theme] .hljs-strong {
+.markdown-body[data-pe-theme] .hljs-strong {
   color: var(--code-fg);
   font-weight: bold;
 }
 
-.markdown-body[data-preview-theme] .hljs-addition {
+.markdown-body[data-pe-theme] .hljs-addition {
   color: var(--code-addition);
   background-color: var(--code-addition-bg);
 }
 
-.markdown-body[data-preview-theme] .hljs-deletion {
+.markdown-body[data-pe-theme] .hljs-deletion {
   color: var(--code-deletion);
   background-color: var(--code-deletion-bg);
 }
@@ -1153,98 +1162,103 @@ body[data-theme-pack-surface="dark"] {
    5b. Mermaid diagrams on dark themes
    MarkEdit-preview initializes mermaid from the OS appearance, so the diagram
    palette follows the host, never the preview theme. The plugin sets
-   [data-theme-pack-mermaid-paint] whenever the theme is dark so the diagrams
+   [data-pe-mermaid-paint] whenever the theme is dark so the diagrams
    use the theme's own colors. Light themes keep mermaid's native palette,
    which keeps classDef fills intact.
    ========================================================================== */
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg {
   color: var(--mermaid-text) !important;
   background: transparent;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg * {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg * {
   filter: none !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg :is(text, tspan, .messageText, .labelText, .labelText > tspan, .loopText, .loopText > tspan, .sectionTitle, .sectionTitle > tspan, .nodeLabel, .clusterLabel, .title) {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg :is(text, tspan, .messageText, .labelText, .labelText > tspan, .loopText, .loopText > tspan, .sectionTitle, .sectionTitle > tspan, .nodeLabel, .clusterLabel, .title) {
   fill: var(--mermaid-text) !important;
   stroke: none !important;
   color: var(--mermaid-text) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg :is(.noteText, .noteText > tspan) {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg :is(.noteText, .noteText > tspan) {
   fill: var(--mermaid-note-text) !important;
   color: var(--mermaid-note-text) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg :is(.actor, .actor-box rect, .actor-bottom, .actor-top, .labelBox, .activation0, .activation1, .activation2, .node rect, .node polygon, .node circle, g rect.rect) {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg :is(.actor, .actor-box rect, .actor-bottom, .actor-top, .labelBox, .activation0, .activation1, .activation2, .node rect, .node polygon, .node circle, g rect.rect) {
   fill: var(--mermaid-panel-strong) !important;
   stroke: var(--mermaid-border) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg circle {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg circle {
   fill: var(--mermaid-panel-strong) !important;
   stroke: var(--mermaid-border) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg :is(.edgeLabel rect, .labelBkg, .edgeLabelBackground) {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg :is(.edgeLabel rect, .labelBkg, .edgeLabelBackground) {
   fill: var(--mermaid-panel) !important;
   stroke: var(--mermaid-border) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg .note {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg .note {
   fill: var(--mermaid-note-bg) !important;
   stroke: var(--mermaid-note-border) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg .cluster rect {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg .cluster rect {
   fill: var(--mermaid-cluster) !important;
   stroke: var(--mermaid-border) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg :is(.actor-line, .messageLine0, .messageLine1, .flowchart-link, .edgePaths path, .edgePath path) {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg :is(.actor-line, .messageLine0, .messageLine1, .flowchart-link, .edgePaths path, .edgePath path) {
   stroke: var(--mermaid-line) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg line {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg line {
   fill: transparent !important;
   stroke: var(--mermaid-line) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg .loopLine {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg .loopLine {
   stroke: var(--mermaid-line) !important;
   fill: var(--mermaid-line) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg :is(.marker, .error-icon, [id$="-arrowhead"] path, [id$="-crosshead"] path) {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg :is(.marker, .error-icon, [id$="-arrowhead"] path, [id$="-crosshead"] path) {
   fill: var(--mermaid-line) !important;
   stroke: var(--mermaid-line) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg :is(.edgeLabel, .edgeLabel p, .edgeLabel span, .edgeLabel div, .node foreignObject div) {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg :is(.edgeLabel, .edgeLabel p, .edgeLabel span, .edgeLabel div, .node foreignObject div) {
   background: var(--mermaid-panel) !important;
   color: var(--mermaid-text) !important;
 }
 
-.markdown-body[data-preview-theme][data-theme-pack-mermaid-paint] .mermaid svg [id$="-sequencenumber"] {
+.markdown-body[data-pe-theme][data-pe-mermaid-paint] .mermaid svg [id$="-sequencenumber"] {
   fill: var(--mermaid-text) !important;
 }
 `;
 
-const VERSION = "2.1.0";
-const SETTINGS_KEY = "extension.markeditThemePack";
-const STYLE_ID = "markedit-theme-pack-style";
-const FONTS_ID = "markedit-theme-pack-fonts";
-const SURFACE_BG_VAR = "--theme-pack-surface-bg";
-const MARKER_CLASS = "theme-pack-decorated-marker";
-const THEME_ATTR = "data-preview-theme";
-const TONE_ATTR = "data-theme-pack-tone";
-const MERMAID_PAINT_ATTR = "data-theme-pack-mermaid-paint";
-const STICKY_ATTR = "data-theme-pack-table-sticky";
-const STICKY_TOP_VAR = "--theme-pack-sticky-top";
-const SURFACE_ATTR = "data-theme-pack-surface";
-const STATE_FILE = ".markedit-theme-pack.json";
+const VERSION = "2.3.0";
+const SETTINGS_KEY = "extension.markeditPreviewAndExport";
+const STYLE_ID = "markedit-preview-and-export-style";
+const FONTS_ID = "markedit-preview-and-export-fonts";
+const SURFACE_BG_VAR = "--pe-surface-bg";
+const MARKER_CLASS = "pe-decorated-marker";
+const THEME_ATTR = "data-pe-theme";
+const TONE_ATTR = "data-pe-tone";
+const MERMAID_PAINT_ATTR = "data-pe-mermaid-paint";
+const STICKY_ATTR = "data-pe-table-sticky";
+const STICKY_TOP_VAR = "--pe-sticky-top";
+const SURFACE_ATTR = "data-pe-surface";
+const STATE_FILE = ".markedit-preview-and-export.json";
 const FOLD_MENU_TITLE = "Folding Levels";
+const FOLD_ICON = "chevron.up.chevron.down";
+const TOOLBAR_FOLD_ID = "markedit-preview-and-export.folding-levels";
+const THEME_TOOLBAR_TITLE = "Preview Theme";
+const THEME_ICON = "paintpalette";
+const TOOLBAR_THEME_ID = "markedit-preview-and-export.preview-theme";
 const GOOGLE_FONTS_URL = "https://fonts.googleapis.com/css2";
 
 // tone: how bright the theme itself is. The resolved value is written to
@@ -1372,6 +1386,7 @@ try {
 injectStyle();
 syncFonts();
 registerMenu();
+registerToolbar();
 watchSystemTone();
 loadPersistedTheme();
 
@@ -1486,6 +1501,48 @@ function themeMenuChildren() {
   return items;
 }
 
+// Theme list plus the two export items; shared by the Extensions menu and the
+// theme toolbar button.
+function previewMenuChildren() {
+  return [
+    ...themeMenuChildren(),
+    { separator: true },
+    {
+      title: "Export Current Theme as HTML…",
+      action: () => {
+        void exportThemedHtml();
+      },
+    },
+    {
+      title: "Export / Print Current Theme as PDF…",
+      action: () => {
+        void exportThemedPdf();
+      },
+    },
+  ];
+}
+
+function foldMenuChildren() {
+  return [
+    {
+      title: "Fold All",
+      action: () => applyHeadingFold(0),
+      state: () => headingFoldState(0),
+    },
+    {
+      title: "Unfold All",
+      action: () => applyHeadingFold(-1),
+      state: () => headingFoldState(-1),
+    },
+    { separator: true },
+    ...[1, 2, 3, 4, 5, 6].map((level) => ({
+      title: "Fold to H" + level,
+      action: () => applyHeadingFold(level),
+      state: () => headingFoldState(level),
+    })),
+  ];
+}
+
 function registerMenu() {
   if (typeof MarkEdit.addMainMenuItem !== "function") {
     return;
@@ -1493,47 +1550,55 @@ function registerMenu() {
 
   MarkEdit.addMainMenuItem([
     {
-      title: "Preview Theme",
-      children: [
-        ...themeMenuChildren(),
-        { separator: true },
-        {
-          title: "Export Current Theme as HTML…",
-          action: () => {
-            void exportThemedHtml();
-          },
-        },
-        {
-          title: "Export / Print Current Theme as PDF…",
-          action: () => {
-            void exportThemedPdf();
-          },
-        },
-      ],
+      title: "Preview and Export",
+      children: previewMenuChildren(),
     },
     {
       title: FOLD_MENU_TITLE,
-      icon: "chevron.up.chevron.down",
-      children: [
-        {
-          title: "Fold All",
-          action: () => applyHeadingFold(0),
-          state: () => headingFoldState(0),
-        },
-        {
-          title: "Unfold All",
-          action: () => applyHeadingFold(-1),
-          state: () => headingFoldState(-1),
-        },
-        { separator: true },
-        ...[1, 2, 3, 4, 5, 6].map((level) => ({
-          title: "Fold to H" + level,
-          action: () => applyHeadingFold(level),
-          state: () => headingFoldState(level),
-        })),
-      ],
+      icon: FOLD_ICON,
+      children: foldMenuChildren(),
     },
   ]);
+}
+
+// Two toolbar buttons: the theme picker (with the export items, so the button
+// matches the Extensions > Preview and Export menu) and the Folding Levels
+// menu. MarkEdit offers both under Customize Toolbar (initialPlacement
+// "customization"), so the toolbar does not change until the user drags them
+// in. Older MarkEdit versions without addToolbarItem still have both menus
+// under Extensions.
+function registerToolbar() {
+  if (typeof MarkEdit.addToolbarItem !== "function") {
+    return;
+  }
+
+  const items = [
+    {
+      id: TOOLBAR_THEME_ID,
+      type: "menu",
+      title: THEME_TOOLBAR_TITLE,
+      icon: THEME_ICON,
+      initialPlacement: "customization",
+      children: previewMenuChildren(),
+    },
+    {
+      id: TOOLBAR_FOLD_ID,
+      type: "menu",
+      title: FOLD_MENU_TITLE,
+      icon: FOLD_ICON,
+      initialPlacement: "customization",
+      children: foldMenuChildren(),
+    },
+  ];
+
+  // Registered one by one, so a failure on one button does not cost the other.
+  for (const item of items) {
+    try {
+      MarkEdit.addToolbarItem(item);
+    } catch (error) {
+      console.error("[Preview and Export] toolbar registration failed: " + item.id, error);
+    }
+  }
 }
 
 function selectTheme(theme, options = {}) {
@@ -1665,7 +1730,7 @@ async function exportThemedHtml() {
 
     MarkEdit.showSavePanel({ fileName, string: html });
   } catch (error) {
-    console.error("[MarkEdit Theme Pack] export HTML failed", error);
+    console.error("[Preview and Export] export HTML failed", error);
     showAlert("Export failed", error instanceof Error ? error.message : String(error));
   }
 }
@@ -1697,7 +1762,7 @@ async function exportThemedPdf() {
       throw new Error("Could not open the print page automatically. It is shown in Finder: open it in a browser, then choose Print > Save as PDF.");
     }
   } catch (error) {
-    console.error("[MarkEdit Theme Pack] export PDF failed", error);
+    console.error("[Preview and Export] export PDF failed", error);
     showAlert("PDF export failed", error instanceof Error ? error.message : String(error));
   }
 }
@@ -1733,7 +1798,7 @@ body {
   margin: 0;
 }
 
-.markdown-body[data-preview-theme] {
+.markdown-body[data-pe-theme] {
   margin: 0;
   min-height: 100vh;
 }
@@ -1752,13 +1817,13 @@ body {
     print-color-adjust: exact;
   }
 
-  .markdown-body[data-preview-theme] {
+  .markdown-body[data-pe-theme] {
     min-height: 0;
     padding: 16mm 14mm !important;
   }
 
-  .markdown-body[data-preview-theme] pre,
-  .markdown-body[data-preview-theme] pre code {
+  .markdown-body[data-pe-theme] pre,
+  .markdown-body[data-pe-theme] pre code {
     overflow: visible !important;
     white-space: pre-wrap !important;
     overflow-wrap: break-word;
@@ -1856,7 +1921,7 @@ function showAlert(title, message) {
   if (typeof MarkEdit.showAlert === "function") {
     MarkEdit.showAlert({ title, message });
   } else {
-    console.error("[MarkEdit Theme Pack] " + title + ": " + message);
+    console.error("[Preview and Export] " + title + ": " + message);
   }
 }
 
@@ -1912,7 +1977,7 @@ async function writePersistedTheme(theme) {
       overwrites: true,
     });
   } catch (error) {
-    console.error("[MarkEdit Theme Pack] failed to persist theme", error);
+    console.error("[Preview and Export] failed to persist theme", error);
   }
 }
 
@@ -1942,7 +2007,7 @@ function findPane() {
 
 function applyThemeToPane(pane) {
   if (currentTheme === NO_THEME) {
-    // Every pack rule is scoped to [data-preview-theme], so dropping the
+    // Every pack rule is scoped to [data-pe-theme], so dropping the
     // attributes hands the preview back to GitHub base / other theme plugins.
     pane.removeAttribute(THEME_ATTR);
     pane.removeAttribute(TONE_ATTR);
@@ -2188,8 +2253,8 @@ function setupPane() {
   applyThemeToPane(pane);
   syncSurface();
 
-  if (pane.dataset.themePackBound !== "true") {
-    pane.dataset.themePackBound = "true";
+  if (pane.dataset.peBound !== "true") {
+    pane.dataset.peBound = "true";
     pane.addEventListener("click", handleClick);
     new MutationObserver(syncSurface).observe(pane, {
       attributes: true,
@@ -2236,7 +2301,7 @@ function scheduleDecorate(delay) {
   clearTimeout(decorateTimer);
   decorateTimer = setTimeout(() => {
     decorate().catch((error) => {
-      console.error("[MarkEdit Theme Pack]", error);
+      console.error("[Preview and Export]", error);
     });
   }, delay);
 }
@@ -2316,8 +2381,8 @@ function decorateHeadings(pane) {
     }
 
     const wrapper = document.createElement("div");
-    wrapper.className = "tp-section-content";
-    wrapper.id = "theme-pack-section-" + serial + "-" + index;
+    wrapper.className = "pe-section-content";
+    wrapper.id = "pe-section-" + serial + "-" + index;
     heading.after(wrapper);
     content.forEach((element) => wrapper.appendChild(element));
 
@@ -2353,7 +2418,7 @@ function createHeadingKeys(headings) {
 function getHeadingFoldEntries(pane) {
   const entries = [];
   for (const heading of pane.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
-    const button = heading.querySelector(":scope > .tp-heading-fold");
+    const button = heading.querySelector(":scope > .pe-heading-fold");
     if (button === null || !button.dataset.foldSection) {
       continue;
     }
@@ -2438,7 +2503,7 @@ function applyHeadingFold(mode) {
 }
 
 function sectionEffectivelyHidden(wrapper) {
-  return wrapper.closest(".tp-section-content[hidden]") !== null;
+  return wrapper.closest(".pe-section-content[hidden]") !== null;
 }
 
 function previewHeadingFoldState(pane, mode) {
@@ -2527,7 +2592,7 @@ function getEditorFoldSnapshot(view) {
       });
     }
   } catch (error) {
-    console.debug("[MarkEdit Theme Pack] source fold scan failed", error);
+    console.debug("[Preview and Export] source fold scan failed", error);
     entries = [];
   }
 
@@ -2605,7 +2670,7 @@ function applyEditorHeadingFold(view, mode) {
 
 function headingLabel(heading) {
   const clone = heading.cloneNode(true);
-  clone.querySelectorAll(".anchor, .header-anchor, .tp-heading-fold").forEach((node) => node.remove());
+  clone.querySelectorAll(".anchor, .header-anchor, .pe-heading-fold").forEach((node) => node.remove());
   return clone.textContent.trim().replace(/\s+/g, " ");
 }
 
@@ -2619,7 +2684,7 @@ function decorateLists(pane) {
       return;
     }
 
-    nested.classList.add("tp-nested-list");
+    nested.classList.add("pe-nested-list");
     const key = createListKey(item, seen);
     const button = createFoldButton("list");
     button.dataset.foldKey = key;
@@ -2634,7 +2699,7 @@ function decorateLists(pane) {
 
 function createListKey(item, seen) {
   const clone = item.cloneNode(true);
-  clone.querySelectorAll(":scope > ul, .tp-list-fold").forEach((node) => node.remove());
+  clone.querySelectorAll(":scope > ul, .pe-list-fold").forEach((node) => node.remove());
   const label = clone.textContent.trim().replace(/\s+/g, " ").slice(0, 80);
   const count = (seen.get(label) || 0) + 1;
   seen.set(label, count);
@@ -2644,7 +2709,7 @@ function createListKey(item, seen) {
 function createFoldButton(kind) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "tp-fold tp-" + kind + "-fold";
+  button.className = "pe-fold pe-" + kind + "-fold";
   button.setAttribute("aria-expanded", "true");
   button.setAttribute("aria-label", kind === "heading" ? "Collapse section" : "Collapse list");
   return button;
@@ -2664,9 +2729,9 @@ function applyListState(item, button, collapsed) {
 
 function resetDecorations(pane) {
   pane.querySelectorAll("." + MARKER_CLASS).forEach((node) => node.remove());
-  pane.querySelectorAll(".tp-fold").forEach((node) => node.remove());
+  pane.querySelectorAll(".pe-fold").forEach((node) => node.remove());
 
-  pane.querySelectorAll(".tp-section-content").forEach((wrapper) => {
+  pane.querySelectorAll(".pe-section-content").forEach((wrapper) => {
     const parent = wrapper.parentNode;
     if (parent === null) {
       return;
@@ -2677,8 +2742,8 @@ function resetDecorations(pane) {
     wrapper.remove();
   });
 
-  pane.querySelectorAll("ul.tp-nested-list").forEach((node) => {
-    node.classList.remove("tp-nested-list");
+  pane.querySelectorAll("ul.pe-nested-list").forEach((node) => {
+    node.classList.remove("pe-nested-list");
   });
   pane.querySelectorAll("li.is-collapsed").forEach((node) => {
     node.classList.remove("is-collapsed");
@@ -2690,7 +2755,7 @@ function handleClick(event) {
     return;
   }
 
-  const button = event.target.closest(".tp-fold");
+  const button = event.target.closest(".pe-fold");
   if (button === null || button.disabled) {
     return;
   }
@@ -2698,7 +2763,7 @@ function handleClick(event) {
   event.preventDefault();
   event.stopPropagation();
 
-  if (button.classList.contains("tp-heading-fold")) {
+  if (button.classList.contains("pe-heading-fold")) {
     const heading = button.closest("h1, h2, h3, h4, h5, h6");
     const section = button.dataset.foldSection
       ? document.getElementById(button.dataset.foldSection)
@@ -2748,7 +2813,7 @@ async function writeDebug(pane) {
     const fonts = document.getElementById(FONTS_ID);
 
     const data = {
-      plugin: "markedit-theme-pack",
+      plugin: "markedit-preview-and-export",
       version: VERSION,
       theme: currentTheme,
       tone: currentTheme === NO_THEME ? null : currentTone(),
@@ -2769,9 +2834,9 @@ async function writeDebug(pane) {
         dataTheme: pane.getAttribute(THEME_ATTR),
       },
       headingCount: pane.querySelectorAll("h1, h2, h3, h4, h5, h6").length,
-      sectionCount: pane.querySelectorAll(".tp-section-content").length,
-      listFoldCount: pane.querySelectorAll("li > .tp-list-fold").length,
-      headingFoldCount: pane.querySelectorAll(":is(h1, h2, h3, h4, h5, h6) > .tp-heading-fold").length,
+      sectionCount: pane.querySelectorAll(".pe-section-content").length,
+      listFoldCount: pane.querySelectorAll("li > .pe-list-fold").length,
+      headingFoldCount: pane.querySelectorAll(":is(h1, h2, h3, h4, h5, h6) > .pe-heading-fold").length,
       collapsedLists: pane.querySelectorAll("li.is-collapsed").length,
       h1: h1Style ? {
         fontFamily: h1Style.fontFamily,
@@ -2783,13 +2848,13 @@ async function writeDebug(pane) {
       listState: [...listState.entries()],
     };
 
-    const path = base.replace(/\/$/, "") + "/debug/theme-pack-debug.json";
+    const path = base.replace(/\/$/, "") + "/debug/preview-and-export-debug.json";
     await MarkEdit.createFile({
       path,
       string: JSON.stringify(data, null, 2),
       overwrites: true,
     });
   } catch (error) {
-    console.error("[MarkEdit Theme Pack] debug write failed", error);
+    console.error("[Preview and Export] debug write failed", error);
   }
 }

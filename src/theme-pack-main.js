@@ -1,5 +1,5 @@
 /**
- * MarkEdit Preview Theme Pack
+ * MarkEdit Preview and Export
  *
  * One plugin, twenty-one preview themes:
  *   Twenty after the markdown.style collection (Atlas, Meridian, Signal,
@@ -8,14 +8,14 @@
  *   Markdown CSS, after simonlc/Markdown-CSS.
  *
  * Selection
- *   Extensions > Preview Theme > pick a theme.
+ *   Extensions > Preview and Export > pick a theme.
  *   The first entry, "Default (no theme)", removes every pack attribute so the
  *   preview is styled only by MarkEdit-preview's GitHub base and by any other
  *   installed theme extension; folding keeps working in that mode.
- *   The choice is remembered in Documents/.markedit-theme-pack.json.
+ *   The choice is remembered in Documents/.markedit-preview-and-export.json.
  *   settings.json can set the initial theme when that state file is absent:
  *
- *     "extension.markeditThemePack": {
+ *     "extension.markeditPreviewAndExport": {
  *       "theme": "slate",
  *       "listFolding": true,
  *       "stickyTableHeader": true,
@@ -31,7 +31,7 @@
  * Sticky table headers
  *   Long tables keep their header row while the preview scrolls. This is
  *   behavior, not theming: it is keyed on its own attribute
- *   [data-theme-pack-table-sticky] and takes its colors from MarkEdit-preview's
+ *   [data-pe-table-sticky] and takes its colors from MarkEdit-preview's
  *   GitHub variables, so it also works in "Default (no theme)" mode and under
  *   other themes. Set "stickyTableHeader": false in settings.json to switch it
  *   off (restart MarkEdit afterwards).
@@ -45,11 +45,12 @@
  *   same for Hx and deeper; H1..H(x-1) keep their content expanded, and the
  *   Hx heading row itself stays visible. Level options are disabled when the
  *   document has no headings at that level or deeper.
- *   The installer registers a pinnable toolbar menu item via
- *   settings.editor.customToolbarItems[].menuName = "Folding Levels".
+ *   The plugin also registers this menu and the theme menu as toolbar buttons
+ *   (MarkEdit.addToolbarItem: "Folding Levels" and "Preview Theme"); add them
+ *   via View > Customize Toolbar.
  *
  * Export
- *   Extensions > Preview Theme > Export Current Theme as HTML… and Export / Print Current Theme as PDF…
+ *   Extensions > Preview and Export > Export Current Theme as HTML… and Export / Print Current Theme as PDF…
  *   Saves a standalone HTML that embeds the active theme CSS, the preview
  *   HTML and (local) images as data URLs, and links the theme's web fonts.
  *   The file includes print CSS, so opening it in a browser and choosing
@@ -61,36 +62,49 @@
  * Tone
  *   Each theme declares a tone: "light" or "dark" ("auto", following the
  *   system appearance, is supported for future themes). The resolved value is
- *   written to .markdown-body[data-theme-pack-tone], and the derived palettes —
+ *   written to .markdown-body[data-pe-tone], and the derived palettes —
  *   fenced-code syntax tokens and mermaid diagrams — read CSS custom
  *   properties keyed on it. Adding a theme therefore means adding a tone, not
  *   hand-picking token colors. MarkEdit-preview initializes mermaid from the OS
- *   appearance, so the plugin also sets [data-theme-pack-mermaid-paint]
+ *   appearance, so the plugin also sets [data-pe-mermaid-paint]
  *   whenever the theme is dark.
  *
  * Install / rebuild
  *   ./scripts/install-theme-pack.sh   (run from the project root)
  *   The installer builds this file, copies it into MarkEdit's scripts folder
- *   and enables the pack. Quit and relaunch MarkEdit afterwards.
+ *   and enables it. Quit and relaunch MarkEdit afterwards.
+ *
+ * Coexistence
+ *   Every DOM attribute, CSS variable, element id, settings key, state file and
+ *   menu title is namespaced (data-pe-*, --pe-*, extension.markeditPreviewAndExport,
+ *   .markedit-preview-and-export.json, "Preview and Export"), so this plugin can
+ *   be installed next to fast01's Preview Theme Pack without clashing settings,
+ *   menus or state. Both packs restyle and decorate the same preview pane, though,
+ *   so enable only one of them at a time.
  *
  * Theme CSS lives in src/theme-pack-themes.css; build-theme-pack.js inlines it
  * here. Do not hand-edit CSS in this file or in dist/.
  */
 
-const VERSION = "2.1.0";
-const SETTINGS_KEY = "extension.markeditThemePack";
-const STYLE_ID = "markedit-theme-pack-style";
-const FONTS_ID = "markedit-theme-pack-fonts";
-const SURFACE_BG_VAR = "--theme-pack-surface-bg";
-const MARKER_CLASS = "theme-pack-decorated-marker";
-const THEME_ATTR = "data-preview-theme";
-const TONE_ATTR = "data-theme-pack-tone";
-const MERMAID_PAINT_ATTR = "data-theme-pack-mermaid-paint";
-const STICKY_ATTR = "data-theme-pack-table-sticky";
-const STICKY_TOP_VAR = "--theme-pack-sticky-top";
-const SURFACE_ATTR = "data-theme-pack-surface";
-const STATE_FILE = ".markedit-theme-pack.json";
+const VERSION = "2.3.0";
+const SETTINGS_KEY = "extension.markeditPreviewAndExport";
+const STYLE_ID = "markedit-preview-and-export-style";
+const FONTS_ID = "markedit-preview-and-export-fonts";
+const SURFACE_BG_VAR = "--pe-surface-bg";
+const MARKER_CLASS = "pe-decorated-marker";
+const THEME_ATTR = "data-pe-theme";
+const TONE_ATTR = "data-pe-tone";
+const MERMAID_PAINT_ATTR = "data-pe-mermaid-paint";
+const STICKY_ATTR = "data-pe-table-sticky";
+const STICKY_TOP_VAR = "--pe-sticky-top";
+const SURFACE_ATTR = "data-pe-surface";
+const STATE_FILE = ".markedit-preview-and-export.json";
 const FOLD_MENU_TITLE = "Folding Levels";
+const FOLD_ICON = "chevron.up.chevron.down";
+const TOOLBAR_FOLD_ID = "markedit-preview-and-export.folding-levels";
+const THEME_TOOLBAR_TITLE = "Preview Theme";
+const THEME_ICON = "paintpalette";
+const TOOLBAR_THEME_ID = "markedit-preview-and-export.preview-theme";
 const GOOGLE_FONTS_URL = "https://fonts.googleapis.com/css2";
 
 // tone: how bright the theme itself is. The resolved value is written to
@@ -218,6 +232,7 @@ try {
 injectStyle();
 syncFonts();
 registerMenu();
+registerToolbar();
 watchSystemTone();
 loadPersistedTheme();
 
@@ -332,6 +347,48 @@ function themeMenuChildren() {
   return items;
 }
 
+// Theme list plus the two export items; shared by the Extensions menu and the
+// theme toolbar button.
+function previewMenuChildren() {
+  return [
+    ...themeMenuChildren(),
+    { separator: true },
+    {
+      title: "Export Current Theme as HTML…",
+      action: () => {
+        void exportThemedHtml();
+      },
+    },
+    {
+      title: "Export / Print Current Theme as PDF…",
+      action: () => {
+        void exportThemedPdf();
+      },
+    },
+  ];
+}
+
+function foldMenuChildren() {
+  return [
+    {
+      title: "Fold All",
+      action: () => applyHeadingFold(0),
+      state: () => headingFoldState(0),
+    },
+    {
+      title: "Unfold All",
+      action: () => applyHeadingFold(-1),
+      state: () => headingFoldState(-1),
+    },
+    { separator: true },
+    ...[1, 2, 3, 4, 5, 6].map((level) => ({
+      title: "Fold to H" + level,
+      action: () => applyHeadingFold(level),
+      state: () => headingFoldState(level),
+    })),
+  ];
+}
+
 function registerMenu() {
   if (typeof MarkEdit.addMainMenuItem !== "function") {
     return;
@@ -339,47 +396,55 @@ function registerMenu() {
 
   MarkEdit.addMainMenuItem([
     {
-      title: "Preview Theme",
-      children: [
-        ...themeMenuChildren(),
-        { separator: true },
-        {
-          title: "Export Current Theme as HTML…",
-          action: () => {
-            void exportThemedHtml();
-          },
-        },
-        {
-          title: "Export / Print Current Theme as PDF…",
-          action: () => {
-            void exportThemedPdf();
-          },
-        },
-      ],
+      title: "Preview and Export",
+      children: previewMenuChildren(),
     },
     {
       title: FOLD_MENU_TITLE,
-      icon: "chevron.up.chevron.down",
-      children: [
-        {
-          title: "Fold All",
-          action: () => applyHeadingFold(0),
-          state: () => headingFoldState(0),
-        },
-        {
-          title: "Unfold All",
-          action: () => applyHeadingFold(-1),
-          state: () => headingFoldState(-1),
-        },
-        { separator: true },
-        ...[1, 2, 3, 4, 5, 6].map((level) => ({
-          title: "Fold to H" + level,
-          action: () => applyHeadingFold(level),
-          state: () => headingFoldState(level),
-        })),
-      ],
+      icon: FOLD_ICON,
+      children: foldMenuChildren(),
     },
   ]);
+}
+
+// Two toolbar buttons: the theme picker (with the export items, so the button
+// matches the Extensions > Preview and Export menu) and the Folding Levels
+// menu. MarkEdit offers both under Customize Toolbar (initialPlacement
+// "customization"), so the toolbar does not change until the user drags them
+// in. Older MarkEdit versions without addToolbarItem still have both menus
+// under Extensions.
+function registerToolbar() {
+  if (typeof MarkEdit.addToolbarItem !== "function") {
+    return;
+  }
+
+  const items = [
+    {
+      id: TOOLBAR_THEME_ID,
+      type: "menu",
+      title: THEME_TOOLBAR_TITLE,
+      icon: THEME_ICON,
+      initialPlacement: "customization",
+      children: previewMenuChildren(),
+    },
+    {
+      id: TOOLBAR_FOLD_ID,
+      type: "menu",
+      title: FOLD_MENU_TITLE,
+      icon: FOLD_ICON,
+      initialPlacement: "customization",
+      children: foldMenuChildren(),
+    },
+  ];
+
+  // Registered one by one, so a failure on one button does not cost the other.
+  for (const item of items) {
+    try {
+      MarkEdit.addToolbarItem(item);
+    } catch (error) {
+      console.error("[Preview and Export] toolbar registration failed: " + item.id, error);
+    }
+  }
 }
 
 function selectTheme(theme, options = {}) {
@@ -511,7 +576,7 @@ async function exportThemedHtml() {
 
     MarkEdit.showSavePanel({ fileName, string: html });
   } catch (error) {
-    console.error("[MarkEdit Theme Pack] export HTML failed", error);
+    console.error("[Preview and Export] export HTML failed", error);
     showAlert("Export failed", error instanceof Error ? error.message : String(error));
   }
 }
@@ -543,7 +608,7 @@ async function exportThemedPdf() {
       throw new Error("Could not open the print page automatically. It is shown in Finder: open it in a browser, then choose Print > Save as PDF.");
     }
   } catch (error) {
-    console.error("[MarkEdit Theme Pack] export PDF failed", error);
+    console.error("[Preview and Export] export PDF failed", error);
     showAlert("PDF export failed", error instanceof Error ? error.message : String(error));
   }
 }
@@ -579,7 +644,7 @@ body {
   margin: 0;
 }
 
-.markdown-body[data-preview-theme] {
+.markdown-body[data-pe-theme] {
   margin: 0;
   min-height: 100vh;
 }
@@ -598,13 +663,13 @@ body {
     print-color-adjust: exact;
   }
 
-  .markdown-body[data-preview-theme] {
+  .markdown-body[data-pe-theme] {
     min-height: 0;
     padding: 16mm 14mm !important;
   }
 
-  .markdown-body[data-preview-theme] pre,
-  .markdown-body[data-preview-theme] pre code {
+  .markdown-body[data-pe-theme] pre,
+  .markdown-body[data-pe-theme] pre code {
     overflow: visible !important;
     white-space: pre-wrap !important;
     overflow-wrap: break-word;
@@ -702,7 +767,7 @@ function showAlert(title, message) {
   if (typeof MarkEdit.showAlert === "function") {
     MarkEdit.showAlert({ title, message });
   } else {
-    console.error("[MarkEdit Theme Pack] " + title + ": " + message);
+    console.error("[Preview and Export] " + title + ": " + message);
   }
 }
 
@@ -758,7 +823,7 @@ async function writePersistedTheme(theme) {
       overwrites: true,
     });
   } catch (error) {
-    console.error("[MarkEdit Theme Pack] failed to persist theme", error);
+    console.error("[Preview and Export] failed to persist theme", error);
   }
 }
 
@@ -788,7 +853,7 @@ function findPane() {
 
 function applyThemeToPane(pane) {
   if (currentTheme === NO_THEME) {
-    // Every pack rule is scoped to [data-preview-theme], so dropping the
+    // Every pack rule is scoped to [data-pe-theme], so dropping the
     // attributes hands the preview back to GitHub base / other theme plugins.
     pane.removeAttribute(THEME_ATTR);
     pane.removeAttribute(TONE_ATTR);
@@ -1034,8 +1099,8 @@ function setupPane() {
   applyThemeToPane(pane);
   syncSurface();
 
-  if (pane.dataset.themePackBound !== "true") {
-    pane.dataset.themePackBound = "true";
+  if (pane.dataset.peBound !== "true") {
+    pane.dataset.peBound = "true";
     pane.addEventListener("click", handleClick);
     new MutationObserver(syncSurface).observe(pane, {
       attributes: true,
@@ -1082,7 +1147,7 @@ function scheduleDecorate(delay) {
   clearTimeout(decorateTimer);
   decorateTimer = setTimeout(() => {
     decorate().catch((error) => {
-      console.error("[MarkEdit Theme Pack]", error);
+      console.error("[Preview and Export]", error);
     });
   }, delay);
 }
@@ -1162,8 +1227,8 @@ function decorateHeadings(pane) {
     }
 
     const wrapper = document.createElement("div");
-    wrapper.className = "tp-section-content";
-    wrapper.id = "theme-pack-section-" + serial + "-" + index;
+    wrapper.className = "pe-section-content";
+    wrapper.id = "pe-section-" + serial + "-" + index;
     heading.after(wrapper);
     content.forEach((element) => wrapper.appendChild(element));
 
@@ -1199,7 +1264,7 @@ function createHeadingKeys(headings) {
 function getHeadingFoldEntries(pane) {
   const entries = [];
   for (const heading of pane.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
-    const button = heading.querySelector(":scope > .tp-heading-fold");
+    const button = heading.querySelector(":scope > .pe-heading-fold");
     if (button === null || !button.dataset.foldSection) {
       continue;
     }
@@ -1284,7 +1349,7 @@ function applyHeadingFold(mode) {
 }
 
 function sectionEffectivelyHidden(wrapper) {
-  return wrapper.closest(".tp-section-content[hidden]") !== null;
+  return wrapper.closest(".pe-section-content[hidden]") !== null;
 }
 
 function previewHeadingFoldState(pane, mode) {
@@ -1373,7 +1438,7 @@ function getEditorFoldSnapshot(view) {
       });
     }
   } catch (error) {
-    console.debug("[MarkEdit Theme Pack] source fold scan failed", error);
+    console.debug("[Preview and Export] source fold scan failed", error);
     entries = [];
   }
 
@@ -1451,7 +1516,7 @@ function applyEditorHeadingFold(view, mode) {
 
 function headingLabel(heading) {
   const clone = heading.cloneNode(true);
-  clone.querySelectorAll(".anchor, .header-anchor, .tp-heading-fold").forEach((node) => node.remove());
+  clone.querySelectorAll(".anchor, .header-anchor, .pe-heading-fold").forEach((node) => node.remove());
   return clone.textContent.trim().replace(/\s+/g, " ");
 }
 
@@ -1465,7 +1530,7 @@ function decorateLists(pane) {
       return;
     }
 
-    nested.classList.add("tp-nested-list");
+    nested.classList.add("pe-nested-list");
     const key = createListKey(item, seen);
     const button = createFoldButton("list");
     button.dataset.foldKey = key;
@@ -1480,7 +1545,7 @@ function decorateLists(pane) {
 
 function createListKey(item, seen) {
   const clone = item.cloneNode(true);
-  clone.querySelectorAll(":scope > ul, .tp-list-fold").forEach((node) => node.remove());
+  clone.querySelectorAll(":scope > ul, .pe-list-fold").forEach((node) => node.remove());
   const label = clone.textContent.trim().replace(/\s+/g, " ").slice(0, 80);
   const count = (seen.get(label) || 0) + 1;
   seen.set(label, count);
@@ -1490,7 +1555,7 @@ function createListKey(item, seen) {
 function createFoldButton(kind) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "tp-fold tp-" + kind + "-fold";
+  button.className = "pe-fold pe-" + kind + "-fold";
   button.setAttribute("aria-expanded", "true");
   button.setAttribute("aria-label", kind === "heading" ? "Collapse section" : "Collapse list");
   return button;
@@ -1510,9 +1575,9 @@ function applyListState(item, button, collapsed) {
 
 function resetDecorations(pane) {
   pane.querySelectorAll("." + MARKER_CLASS).forEach((node) => node.remove());
-  pane.querySelectorAll(".tp-fold").forEach((node) => node.remove());
+  pane.querySelectorAll(".pe-fold").forEach((node) => node.remove());
 
-  pane.querySelectorAll(".tp-section-content").forEach((wrapper) => {
+  pane.querySelectorAll(".pe-section-content").forEach((wrapper) => {
     const parent = wrapper.parentNode;
     if (parent === null) {
       return;
@@ -1523,8 +1588,8 @@ function resetDecorations(pane) {
     wrapper.remove();
   });
 
-  pane.querySelectorAll("ul.tp-nested-list").forEach((node) => {
-    node.classList.remove("tp-nested-list");
+  pane.querySelectorAll("ul.pe-nested-list").forEach((node) => {
+    node.classList.remove("pe-nested-list");
   });
   pane.querySelectorAll("li.is-collapsed").forEach((node) => {
     node.classList.remove("is-collapsed");
@@ -1536,7 +1601,7 @@ function handleClick(event) {
     return;
   }
 
-  const button = event.target.closest(".tp-fold");
+  const button = event.target.closest(".pe-fold");
   if (button === null || button.disabled) {
     return;
   }
@@ -1544,7 +1609,7 @@ function handleClick(event) {
   event.preventDefault();
   event.stopPropagation();
 
-  if (button.classList.contains("tp-heading-fold")) {
+  if (button.classList.contains("pe-heading-fold")) {
     const heading = button.closest("h1, h2, h3, h4, h5, h6");
     const section = button.dataset.foldSection
       ? document.getElementById(button.dataset.foldSection)
@@ -1594,7 +1659,7 @@ async function writeDebug(pane) {
     const fonts = document.getElementById(FONTS_ID);
 
     const data = {
-      plugin: "markedit-theme-pack",
+      plugin: "markedit-preview-and-export",
       version: VERSION,
       theme: currentTheme,
       tone: currentTheme === NO_THEME ? null : currentTone(),
@@ -1615,9 +1680,9 @@ async function writeDebug(pane) {
         dataTheme: pane.getAttribute(THEME_ATTR),
       },
       headingCount: pane.querySelectorAll("h1, h2, h3, h4, h5, h6").length,
-      sectionCount: pane.querySelectorAll(".tp-section-content").length,
-      listFoldCount: pane.querySelectorAll("li > .tp-list-fold").length,
-      headingFoldCount: pane.querySelectorAll(":is(h1, h2, h3, h4, h5, h6) > .tp-heading-fold").length,
+      sectionCount: pane.querySelectorAll(".pe-section-content").length,
+      listFoldCount: pane.querySelectorAll("li > .pe-list-fold").length,
+      headingFoldCount: pane.querySelectorAll(":is(h1, h2, h3, h4, h5, h6) > .pe-heading-fold").length,
       collapsedLists: pane.querySelectorAll("li.is-collapsed").length,
       h1: h1Style ? {
         fontFamily: h1Style.fontFamily,
@@ -1629,13 +1694,13 @@ async function writeDebug(pane) {
       listState: [...listState.entries()],
     };
 
-    const path = base.replace(/\/$/, "") + "/debug/theme-pack-debug.json";
+    const path = base.replace(/\/$/, "") + "/debug/preview-and-export-debug.json";
     await MarkEdit.createFile({
       path,
       string: JSON.stringify(data, null, 2),
       overwrites: true,
     });
   } catch (error) {
-    console.error("[MarkEdit Theme Pack] debug write failed", error);
+    console.error("[Preview and Export] debug write failed", error);
   }
 }

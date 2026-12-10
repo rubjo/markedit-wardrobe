@@ -1,4 +1,4 @@
-# MarkEdit Preview Theme Pack
+# MarkEdit Preview and Export
 
 A MarkEdit plugin that spans both **Preview** mode and **Markdown source** mode. It adds 21 switchable preview themes on top of MarkEdit-preview, plus folding, themed HTML/PDF export, sticky table headers and more.
 
@@ -6,11 +6,11 @@ Based on [fast01/markedit-preview-theme-pack](https://github.com/fast01/markedit
 
 ## Enhancements
 
-- **Theme switching and opting out**: **Extensions > Preview Theme**. The active theme is checkmarked and applies immediately. The first item, **Default (no theme)**, makes the pack step aside completely: it removes every attribute it wrote onto the preview, returning to MarkEdit-preview's GitHub base plus any themes you installed separately. Folding levels, list folding and sticky headers keep working in this mode.
+- **Theme switching and opting out**: **Extensions > Preview and Export**. The active theme is checkmarked and applies immediately. The same menu, export items included, is available as a **Preview Theme** toolbar button (add it with **View > Customize Toolbar**). The first item, **Default (no theme)**, makes the pack step aside completely: it removes every attribute it wrote onto the preview, returning to MarkEdit-preview's GitHub base plus any themes you installed separately. Folding levels, list folding and sticky headers keep working in this mode.
 
-- **Folding controls**: **Extensions > Folding Levels**, with **Fold All / Unfold All / Fold to H1–H6**, available in both preview and source mode. In preview, the disclosure triangle to the left of a heading or nested list is hidden until you hover the row; click it to fold. In source mode it uses MarkEdit's own triangles, and the menu checkmarks follow manual folds. The install script also registers the menu as a toolbar button you can drag in. Switching from source to preview keeps your place near the current cursor / visible line instead of jumping back to the top.
+- **Folding controls**: **Extensions > Folding Levels**, with **Fold All / Unfold All / Fold to H1–H6**, available in both preview and source mode. In preview, the disclosure triangle to the left of a heading or nested list is hidden until you hover the row; click it to fold. In source mode it uses MarkEdit's own triangles, and the menu checkmarks follow manual folds. The plugin also offers the menu as a **Folding Levels** toolbar button: add it with **View > Customize Toolbar**. Switching from source to preview keeps your place near the current cursor / visible line instead of jumping back to the top.
 
-- **Themed HTML / PDF export**: **Extensions > Preview Theme > Export Current Theme as HTML…** saves a single self-contained HTML file with the current theme's CSS embedded and its web fonts linked. **Export / Print Current Theme as PDF…** opens the same themed page in your default browser with the print dialog already open: choose **Save as PDF**. Dark themes print as dark text on a white page. MarkEdit's built-in PDF export does not read preview themes.
+- **Themed HTML / PDF export**: **Extensions > Preview and Export > Export Current Theme as HTML…** saves a single self-contained HTML file with the current theme's CSS embedded and its web fonts linked. **Export / Print Current Theme as PDF…** opens the same themed page in your default browser with the print dialog already open: choose **Save as PDF**. Dark themes print as dark text on a white page. MarkEdit's built-in PDF export does not read preview themes.
 
 - **Sticky table headers**: long tables keep their header row pinned while scrolling (`stickyTableHeader` can be turned off in `settings.json`). This is behavior rather than coloring, and its rules use GitHub's own variables, so it still applies under the "no theme" option and alongside other installed themes. The trade-off: wide tables no longer scroll horizontally inside the table — the page scrolls instead.
 
@@ -57,37 +57,34 @@ cd markedit-preview-themes   # or your local directory name
 ./scripts/install-theme-pack.sh
 ```
 
-The script builds `dist/markedit-theme-pack.js`, installs it into MarkEdit and updates the extension configuration. It needs `node` and `python3`. Restart MarkEdit after installation. Upgrading from 1.x is handled: a theme that no longer exists falls back to Slate, and the old Folding Levels toolbar item is renamed.
+The script builds `dist/markedit-preview-and-export.js`, installs it into MarkEdit and updates the extension configuration. It needs `node` and `python3`. Restart MarkEdit after installation.
+
+If you installed an earlier build of this project (2.0 or 2.1, which used fast01's `markedit-theme-pack.js` file name and settings key), the script removes that copy, carries over your settings and saved theme, and removes the old settings-based Folding Levels toolbar item. fast01's own Preview Theme Pack, if installed, is left untouched.
 
 ### Manual install of the built artifact
 
-If you only want to install the already-built `dist/markedit-theme-pack.js` (committed in this repo), you can skip the install script:
+If you only want to install the already-built `dist/markedit-preview-and-export.js` (committed in this repo), you can skip the install script:
 
 1. Copy the artifact into MarkEdit's extension script directory (create it first if it doesn't exist):
 
    ```bash
    mkdir -p ~/Library/Containers/app.cyan.markedit/Data/Documents/scripts
-   cp dist/markedit-theme-pack.js \
+   cp dist/markedit-preview-and-export.js \
      ~/Library/Containers/app.cyan.markedit/Data/Documents/scripts/
    ```
 
 2. Quit and reopen MarkEdit completely. Extension scripts are loaded only at launch.
-3. Open **Extensions > Manage Extensions…** and confirm **markedit-theme-pack** is enabled. Scripts newly placed in `scripts/` are usually picked up automatically; if the switch is off, turn it on manually.
-4. Use **Extensions > Preview Theme** to pick a theme and **Extensions > Folding Levels** for the folding menu.
+3. Open **Extensions > Manage Extensions…** and confirm **markedit-preview-and-export** is enabled. Scripts newly placed in `scripts/` are usually picked up automatically; if the switch is off, turn it on manually.
+4. Use **Extensions > Preview and Export** to pick a theme and **Extensions > Folding Levels** for the folding menu.
+5. Optional: add the **Preview Theme** and **Folding Levels** toolbar buttons with **View > Customize Toolbar**. The plugin registers them itself, so no `settings.json` change is needed.
 
-Copying the file manually installs only the plugin — it does not register the **Folding Levels** toolbar button. To add that entry, insert the following into the `editor.customToolbarItems` array in `~/Library/Containers/app.cyan.markedit/Data/Documents/settings.json`, then drag it in from Customize Toolbar after restarting:
+### Using it alongside fast01's Preview Theme Pack
 
-```json
-{
-  "title": "Folding Levels",
-  "icon": "chevron.up.chevron.down",
-  "menuName": "Folding Levels"
-}
-```
+The two plugins use separate settings keys, state files, menus and toolbar IDs, so installing both causes no conflicts in your configuration. They do style and add fold triangles to the same preview pane, though, so enable only one of them at a time in **Extensions > Manage Extensions…**.
 
 ## Themed HTML / PDF export
 
-Entry points: **Extensions > Preview Theme > Export Current Theme as HTML…** and **Export / Print Current Theme as PDF…**
+Entry points: **Extensions > Preview and Export > Export Current Theme as HTML…** and **Export / Print Current Theme as PDF…**
 
 The HTML export writes the current theme's CSS, the rendered Markdown, local images (inlined as base64), a link to the theme's web fonts, and print styles into a standalone `.html` file.
 
@@ -107,10 +104,10 @@ The PDF export builds the same page, saves it to MarkEdit's temporary folder and
 │   ├── theme-pack-main.js        # menus, theme list, switching, folding, fonts, persistence
 │   └── theme-pack-themes.css     # shared engine + all 21 themes
 ├── scripts/
-│   ├── build-theme-pack.js       # builds dist/markedit-theme-pack.js
+│   ├── build-theme-pack.js       # builds dist/markedit-preview-and-export.js
 │   └── install-theme-pack.sh     # build + install + settings update
 ├── dist/
-│   └── markedit-theme-pack.js    # generated installable plugin
+│   └── markedit-preview-and-export.js  # generated installable plugin
 ├── pages/
 │   ├── theme-pack-harness.html   # mock MarkEdit harness (real hljs/mermaid, ?host=light|dark, ?theme=<id>)
 │   ├── tone-check.html           # every theme side by side (no MarkEdit needed)

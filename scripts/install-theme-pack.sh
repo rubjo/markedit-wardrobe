@@ -4,11 +4,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+ID="markedit-preview-and-export"
 DOCS="$HOME/Library/Containers/app.cyan.markedit/Data/Documents"
 SCRIPTS="$DOCS/scripts"
-TARGET="$SCRIPTS/markedit-theme-pack.js"
+TARGET="$SCRIPTS/$ID.js"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-BACKUP_DIR="/tmp/markedit-theme-pack-backup-$STAMP"
+BACKUP_DIR="/tmp/$ID-backup-$STAMP"
 
 if [ ! -d "$SCRIPTS" ]; then
   echo "MarkEdit scripts directory not found: $SCRIPTS" >&2
@@ -19,21 +20,43 @@ mkdir -p "$BACKUP_DIR"
 cp "$DOCS/extensions.json" "$BACKUP_DIR/extensions.json"
 cp "$DOCS/settings.json" "$BACKUP_DIR/settings.json"
 
-echo "Building theme pack..."
+echo "Building..."
 node scripts/build-theme-pack.js
 
 echo "Installing $TARGET ..."
-cp dist/markedit-theme-pack.js "$TARGET"
+cp "dist/$ID.js" "$TARGET"
+
+# Versions 2.0 and 2.1 of this project were installed as markedit-theme-pack.js,
+# the same file name fast01's Preview Theme Pack uses. Remove that copy only if
+# it is ours (it mentions markdown.style); fast01's own build is left alone.
+LEGACY="$SCRIPTS/markedit-theme-pack.js"
+REMOVED_LEGACY=0
+if [ -f "$LEGACY" ] && grep -q "markdown.style" "$LEGACY"; then
+  cp "$LEGACY" "$BACKUP_DIR/markedit-theme-pack.js"
+  /bin/rm -f "$LEGACY"
+  REMOVED_LEGACY=1
+  echo "Removed the earlier build of this project at $LEGACY (backed up)"
+fi
+
+# Carry the theme choice over from that earlier build.
+OLD_STATE="$DOCS/.markedit-theme-pack.json"
+NEW_STATE="$DOCS/.$ID.json"
+if [ "$REMOVED_LEGACY" = 1 ] && [ -f "$OLD_STATE" ] && [ ! -f "$NEW_STATE" ]; then
+  cp "$OLD_STATE" "$BACKUP_DIR/.markedit-theme-pack.json"
+  mv "$OLD_STATE" "$NEW_STATE"
+  echo "Moved the saved theme choice to $NEW_STATE"
+fi
 
 HASH="$(shasum -a 256 "$TARGET" | awk '{print $1}')"
 NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-VERSION="$(grep -m1 '^const VERSION' dist/markedit-theme-pack.js | sed -E 's/.*"([^"]+)".*/\1/')"
+VERSION="$(grep -m1 '^const VERSION' "dist/$ID.js" | sed -E 's/.*"([^"]+)".*/\1/')"
 
-python3 - "$DOCS" "$HASH" "$NOW" "$VERSION" <<'PY'
+python3 - "$DOCS" "$HASH" "$NOW" "$VERSION" "$ID" "$REMOVED_LEGACY" <<'PY'
 import json
 import sys
 
-docs, sha, now, version = sys.argv[1:5]
+docs, sha, now, version, ext_id, removed_legacy = sys.argv[1:7]
+removed_legacy = removed_legacy == "1"
 ext_path = f"{docs}/extensions.json"
 settings_path = f"{docs}/settings.json"
 
@@ -42,16 +65,21 @@ with open(ext_path) as fh:
 
 installed = data.setdefault("installed", [])
 
-pack = next((entry for entry in installed if entry.get("id") == "markedit-theme-pack"), None)
-if pack is None:
-    pack = {"id": "markedit-theme-pack", "installDate": now}
-    installed.append(pack)
+if removed_legacy:
+    # The earlier build was registered under fast01's id; drop that entry so
+    # MarkEdit does not look for a file that is gone.
+    installed[:] = [entry for entry in installed if entry.get("id") != "markedit-theme-pack"]
 
-pack.update(
+entry = next((item for item in installed if item.get("id") == ext_id), None)
+if entry is None:
+    entry = {"id": ext_id, "installDate": now}
+    installed.append(entry)
+
+entry.update(
     {
         "enabled": True,
-        "file": "markedit-theme-pack.js",
-        "id": "markedit-theme-pack",
+        "file": f"{ext_id}.js",
+        "id": ext_id,
         "sha256": sha,
         "version": version,
     }
@@ -64,7 +92,7 @@ with open(ext_path, "w") as fh:
 with open(settings_path) as fh:
     settings = json.load(fh)
 
-key = "extension.markeditThemePack"
+key = "extension.markeditPreviewAndExport"
 defaults = {
     "theme": "slate",
     "listFolding": True,
@@ -72,63 +100,43 @@ defaults = {
     "loadWebFonts": True,
     "debug": False,
 }
-# Theme ids from 1.x that no longer exist.
-retired_themes = {"its", "maple-light", "maple-dark", "obsidianite", "obsidianite-bracket"}
 
 config = settings.get(key)
 if not isinstance(config, dict):
-    settings[key] = dict(defaults)
-else:
-    # autoFold / autoFoldLevel belonged to a retired theme.
-    config.pop("autoFold", None)
-    config.pop("autoFoldLevel", None)
-    if config.get("theme") in retired_themes:
-        config["theme"] = defaults["theme"]
-    for name, value in defaults.items():
-        config.setdefault(name, value)
+    config = {}
+    settings[key] = config
+    # Earlier builds of this project shared fast01's settings key. Copy its
+    # values once, only when the old build was found and removed above.
+    old = settings.get("extension.markeditThemePack")
+    if removed_legacy and isinstance(old, dict):
+        for name in defaults:
+            if name in old:
+                config[name] = old[name]
+for name, value in defaults.items():
+    config.setdefault(name, value)
 
-# Register the Folding Levels submenu as a pinnable toolbar item. MarkEdit has no
-# extension toolbar API; editor.customToolbarItems with menuName is the official
-# way. The user may still need to drag it into the toolbar via Customize Toolbar.
-fold_title = "Folding Levels"
-# The 1.x menu title, written as escapes so this file stays ASCII-only.
-legacy_fold_title = "\u6298\u53e0\u5c42\u7ea7"
-fold_toolbar_item = {
-    "title": fold_title,
-    "icon": "chevron.up.chevron.down",
-    "menuName": fold_title,
-}
+# The plugin now registers its own Folding Levels toolbar button. Remove the
+# settings-based item that earlier builds of this project added, so the button
+# is not offered twice. fast01's item keeps its own title and is not touched.
 toolbar_items = settings.get("editor.customToolbarItems")
-if toolbar_items is None:
-    settings["editor.customToolbarItems"] = [fold_toolbar_item]
-elif isinstance(toolbar_items, list):
-    # Rename a toolbar item left over from 1.x so it keeps pointing at the menu.
-    for item in toolbar_items:
-        if isinstance(item, dict) and item.get("menuName") == legacy_fold_title:
-            item.update(fold_toolbar_item)
-    if not any(isinstance(item, dict) and item.get("menuName") == fold_title for item in toolbar_items):
-        toolbar_items.append(fold_toolbar_item)
+if isinstance(toolbar_items, list):
+    toolbar_items[:] = [
+        item for item in toolbar_items
+        if not (isinstance(item, dict) and item.get("menuName") == "Folding Levels")
+    ]
 
 with open(settings_path, "w") as fh:
     json.dump(settings, fh, indent=2)
     fh.write("\n")
 
-print("extensions.json: markedit-theme-pack enabled")
-print("settings.json: extension.markeditThemePack ensured; Folding Levels toolbar item registered")
+print(f"extensions.json: {ext_id} enabled")
+print(f"settings.json: {key} ensured")
 PY
-
-# A theme remembered from 1.x falls back to the default on its own, but clear
-# the state file so the settings.json theme applies on the next launch.
-STATE="$DOCS/.markedit-theme-pack.json"
-if [ -f "$STATE" ] && grep -Eq '"(its|maple-light|maple-dark|obsidianite|obsidianite-bracket)"' "$STATE"; then
-  cp "$STATE" "$BACKUP_DIR/.markedit-theme-pack.json"
-  /bin/rm -f "$STATE"
-  echo "Cleared a 1.x theme choice from $STATE (backed up)"
-fi
 
 echo
 echo "Backups: $BACKUP_DIR"
 echo "SHA-256: $HASH"
 echo
-echo "Installed v$VERSION. Quit and relaunch MarkEdit, then choose a theme under:"
-echo "  Extensions > Preview Theme"
+echo "Installed v$VERSION. Quit and relaunch MarkEdit, then:"
+echo "  - choose a theme under Extensions > Preview and Export"
+echo "  - add the Folding Levels button via View > Customize Toolbar (optional)"

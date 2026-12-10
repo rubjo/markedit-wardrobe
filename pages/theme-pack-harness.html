@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MarkEdit Theme Pack — Integration Harness</title>
+<title>Preview and Export — Integration Harness</title>
 <style id="github-base">.markdown-body {
   --base-size-16: 1rem;
   --base-size-24: 1.5rem;
@@ -1206,7 +1206,7 @@
 
 <div class="harness-bar">
   <strong>Integration harness</strong>
-  <span class="harness-note">GitHub base + MarkEdit Theme Pack</span>
+  <span class="harness-note">GitHub base + Preview and Export</span>
   <span class="harness-note" id="host-note"></span>
   <button type="button" id="rerender">Re-render pane</button>
   <button type="button" id="expand-all">Expand all headings</button>
@@ -1355,7 +1355,7 @@ class Cache(dict):
 
   <h3 id="code-json">JSON / Bash</h3>
   <pre><code class="language-json">{
-  "extension.markeditThemePack": {
+  "extension.markeditPreviewAndExport": {
     "theme": "atlas",
     "listFolding": true,
     "stickyTableHeader": true,
@@ -1449,7 +1449,7 @@ pie showData
   <p id="fn-1">[1] The footnote links back to the <a href="#fnref-1">text</a>. This section is an H2 too, to check fold levels in a long document.</p>
 
   <hr>
-  <p class="harness-note">Harness only. The real plugin runs in MarkEdit and styles <code>.markdown-body[data-preview-theme]</code>. highlight.js, mermaid and the web fonts load from CDNs; offline, code blocks have no tokens and mermaid shows its raw source.</p>
+  <p class="harness-note">Harness only. The real plugin runs in MarkEdit and styles <code>.markdown-body[data-pe-theme]</code>. highlight.js, mermaid and the web fonts load from CDNs; offline, code blocks have no tokens and mermaid shows its raw source.</p>
 </template>
 
 <article class="markdown-body overlay" id="pane"></article>
@@ -1521,7 +1521,7 @@ pie showData
 
   const mockMarkEdit = {
     userSettings: {
-      'extension.markeditThemePack': {
+      'extension.markeditPreviewAndExport': {
         // ?theme=<id> picks the starting theme, exactly like settings.json.
         theme: new URLSearchParams(location.search).get('theme') || 'slate',
         listFolding: true,
@@ -1537,7 +1537,7 @@ pie showData
       return '/tmp';
     },
     async getFileInfo() {
-      return { filePath: '/tmp/markedit-theme-pack-harness.md' };
+      return { filePath: '/tmp/markedit-preview-and-export-harness.md' };
     },
     async getFileContent() {
       return undefined;
@@ -1571,7 +1571,7 @@ pie showData
           });
           group.appendChild(button);
           buttons.push({ button, child });
-          if (menu.title === 'Preview Theme') {
+          if (menu.title === 'Preview and Export') {
             window.__themePackButtons = window.__themePackButtons || {};
             window.__themePackButtons[child.title] = button;
           }
@@ -1601,7 +1601,7 @@ pie showData
 
   window.MarkEdit = mockMarkEdit;
 
-  fetch('../dist/markedit-theme-pack.js')
+  fetch('../dist/markedit-preview-and-export.js')
     .then((response) => response.text())
     .then((source) => {
       const run = new Function('MarkEdit', 'require', source);
@@ -1611,7 +1611,7 @@ pie showData
 
   document.getElementById('rerender').addEventListener('click', renderPane);
   document.getElementById('expand-all').addEventListener('click', () => {
-    pane.querySelectorAll('.tp-heading-fold').forEach((button) => {
+    pane.querySelectorAll('.pe-heading-fold').forEach((button) => {
       const section = button.dataset.foldSection && document.getElementById(button.dataset.foldSection);
       if (section && section.hidden) {
         button.click();
@@ -1619,7 +1619,7 @@ pie showData
     });
   });
   document.getElementById('collapse-all').addEventListener('click', () => {
-    pane.querySelectorAll('.tp-heading-fold').forEach((button) => {
+    pane.querySelectorAll('.pe-heading-fold').forEach((button) => {
       const section = button.dataset.foldSection && document.getElementById(button.dataset.foldSection);
       if (section && !section.hidden) {
         button.click();
@@ -1627,14 +1627,14 @@ pie showData
     });
   });
   document.getElementById('expand-lists').addEventListener('click', () => {
-    pane.querySelectorAll('.tp-list-fold').forEach((button) => {
+    pane.querySelectorAll('.pe-list-fold').forEach((button) => {
       if (button.getAttribute('aria-expanded') === 'false') {
         button.click();
       }
     });
   });
   document.getElementById('collapse-lists').addEventListener('click', () => {
-    pane.querySelectorAll('.tp-list-fold').forEach((button) => {
+    pane.querySelectorAll('.pe-list-fold').forEach((button) => {
       if (button.getAttribute('aria-expanded') === 'true') {
         button.click();
       }
@@ -1644,7 +1644,7 @@ pie showData
 <script type="module">
   // Same contract as MarkEdit-preview's live loader: mermaid picks its theme
   // from the OS appearance, never from the preview theme, so the harness can
-  // show what [data-theme-pack-mermaid-paint] is fixing.
+  // show what [data-pe-mermaid-paint] is fixing.
   const MERMAID_MODULE = "https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.esm.min.mjs";
   let loading = null;
   let repairTimer = null;
