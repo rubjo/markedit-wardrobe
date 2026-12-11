@@ -1,4 +1,4 @@
-# MarkEdit Preview and Export
+# MarkEdit Wardrobe
 
 A MarkEdit plugin with 21 built-in **preview themes**. It extends heading fold-level control to **Markdown source mode** and can export the current theme as standalone HTML (print it to PDF from a browser).
 
@@ -19,12 +19,12 @@ cd markedit-preview-themes   # or your local directory name
 
 The install script:
 
-1. runs `scripts/build-theme-pack.js` to produce `dist/markedit-preview-and-export.js`;
+1. runs `scripts/build-theme-pack.js` to produce `dist/markedit-wardrobe.js`;
 2. copies it into MarkEdit's `scripts/`;
-3. enables `markedit-preview-and-export` in `extensions.json`;
-4. makes sure `settings.json` has an `extension.markeditPreviewAndExport` block;
-5. if an earlier build of this project (2.0 / 2.1) is installed as `scripts/markedit-theme-pack.js` — recognised because it mentions markdown.style — removes it and its `extensions.json` entry, copies its settings from the old `extension.markeditThemePack` key, moves `.markedit-theme-pack.json` to `.markedit-preview-and-export.json`, and removes the settings-based **Folding Levels** toolbar item those builds added. fast01's own build is never touched;
-6. backs up `extensions.json`, `settings.json` and anything it removes to `/tmp/markedit-preview-and-export-backup-*`.
+3. enables `markedit-wardrobe` in `extensions.json`;
+4. makes sure `settings.json` has an `extension.markeditWardrobe` block;
+5. if an earlier build of this project (2.0 / 2.1) is installed as `scripts/markedit-theme-pack.js` — recognised because it mentions markdown.style — removes it and its `extensions.json` entry, copies its settings from the old `extension.markeditThemePack` key, moves `.markedit-theme-pack.json` to `.markedit-wardrobe.json`, and removes the settings-based **Folding Levels** toolbar item those builds added. fast01's own build is never touched;
+6. backs up `extensions.json`, `settings.json` and anything it removes to `/tmp/markedit-wardrobe-backup-*`.
 
 Quit and reopen MarkEdit afterwards. Installing from the MarkEdit extension registry needs none of this: the plugin works with its defaults and registers its own toolbar button.
 
@@ -34,13 +34,13 @@ This project started as a fork of [fast01/markedit-preview-theme-pack](https://g
 
 | | This plugin | fast01's Preview Theme Pack |
 | --- | --- | --- |
-| Script / registry ID | `markedit-preview-and-export` | `markedit-theme-pack` / `markedit-preview-theme-pack` |
-| Settings key | `extension.markeditPreviewAndExport` | `extension.markeditThemePack` |
-| State file | `.markedit-preview-and-export.json` | `.markedit-theme-pack.json` |
-| Menus | Preview and Export, Folding Levels | Preview Theme, and its own folding menu |
+| Script / registry ID | `markedit-wardrobe` | `markedit-theme-pack` / `markedit-preview-theme-pack` |
+| Settings key | `extension.markeditWardrobe` | `extension.markeditThemePack` |
+| State file | `.markedit-wardrobe.json` | `.markedit-theme-pack.json` |
+| Menus | Wardrobe, Folding Levels | Preview Theme, and its own folding menu |
 | Preview attributes / CSS variables | `data-pe-*`, `--pe-*` | `data-preview-theme`, `data-theme-pack-*`, `--theme-pack-*` |
 | Fold button classes | `pe-*` | `its-*` |
-| Toolbar | `markedit-preview-and-export.preview-theme`, `markedit-preview-and-export.folding-levels` | settings-based item |
+| Toolbar | `markedit-wardrobe.preview-theme`, `markedit-wardrobe.folding-levels` | settings-based item |
 
 Both still restyle and decorate the same `.markdown-body` pane, so run only one at a time.
 
@@ -48,21 +48,21 @@ Both still restyle and decorate the same `.markdown-body` pane, so run only one 
 
 Menu path:
 
-**Extensions > Preview and Export > Default (no theme) / Atlas / Meridian / … / Markdown CSS**
+**Extensions > Wardrobe > Default (no theme) / Atlas / Meridian / … / Markdown CSS**
 
 The menu is grouped like markdown.style: Reports, Docs and code, Papers and books, Quiet, Bold, Dark, plus Classic for Markdown CSS. The current theme is checkmarked and applies immediately, with no restart. "Default (no theme)" means the pack does not style anything; see the next section.
 
 The choice is written to:
 
 ```
-~/Library/Containers/app.cyan.markedit/Data/Documents/.markedit-preview-and-export.json
+~/Library/Containers/app.cyan.markedit/Data/Documents/.markedit-wardrobe.json
 ```
 
 The next launch restores the theme from this file first. Delete it to fall back to `theme` in `settings.json`.
 
 ## Default (no theme)
 
-The first menu item, **Extensions > Preview and Export > Default (no theme)**, is not a theme. When selected, the plugin removes `data-pe-theme`, `data-pe-tone`, `data-pe-mermaid-paint` from `.markdown-body`, removes the page `data-pe-surface`, unloads web fonts and clears `color-scheme`. Every pack rule is scoped to `[data-pe-theme]`, so removing the attributes means the pack stops styling entirely — the preview goes back to MarkEdit-preview's GitHub base and any other theme extension you installed.
+The first menu item, **Extensions > Wardrobe > Default (no theme)**, is not a theme. When selected, the plugin removes `data-pe-theme`, `data-pe-tone`, `data-pe-mermaid-paint` from `.markdown-body`, removes the page `data-pe-surface`, unloads web fonts and clears `color-scheme`. Every pack rule is scoped to `[data-pe-theme]`, so removing the attributes means the pack stops styling entirely — the preview goes back to MarkEdit-preview's GitHub base and any other theme extension you installed.
 
 - Folding levels, list folding, source-mode folding and sticky table headers keep working in this mode.
 - The heading fold triangles have no theme styling in this mode (they use the browser's default button style); they still work.
@@ -98,7 +98,7 @@ markdown.style's source repository was not reachable when these themes were writ
 
 ## Web fonts
 
-Each theme lists Google Fonts css2 family specs in `THEMES[].fonts`. The plugin keeps a single `<link id="markedit-preview-and-export-fonts">` in the page and points it at the active theme's fonts, so only one theme's fonts are requested at a time. Exported HTML links the same URL.
+Each theme lists Google Fonts css2 family specs in `THEMES[].fonts`. The plugin keeps a single `<link id="markedit-wardrobe-fonts">` in the page and points it at the active theme's fonts, so only one theme's fonts are requested at a time. Exported HTML links the same URL.
 
 Set `"loadWebFonts": false` to make no font requests at all. Every `--t-font-*` stack lists local fallbacks (Georgia, Helvetica Neue, Menlo and so on), so themes stay readable offline; they just look less like the original.
 
@@ -107,7 +107,7 @@ Set `"loadWebFonts": false` to make no font requests at all. Every `--t-font-*` 
 While scrolling a long table, its header row stays at the top of the preview. The switch is in `settings.json`:
 
 ```json
-"extension.markeditPreviewAndExport": {
+"extension.markeditWardrobe": {
   "stickyTableHeader": true
 }
 ```
@@ -144,7 +144,7 @@ The plugin registers the menu as a toolbar button itself, with `MarkEdit.addTool
 
 ```js
 MarkEdit.addToolbarItem({
-  id: "markedit-preview-and-export.folding-levels",
+  id: "markedit-wardrobe.folding-levels",
   type: "menu",
   title: "Folding Levels",
   icon: "chevron.up.chevron.down",
@@ -153,7 +153,7 @@ MarkEdit.addToolbarItem({
 });
 ```
 
-The theme menu is registered the same way as `markedit-preview-and-export.preview-theme` ("Preview Theme", `paintpalette` icon), with the same children as the Extensions menu. `initialPlacement: "customization"` means the toolbar does not change on install: open **View > Customize Toolbar** (or right-click the toolbar) and drag either button in. Each opens its full menu. On MarkEdit versions without `addToolbarItem`, the button is skipped and the menu stays under **Extensions**.
+The theme menu is registered the same way as `markedit-wardrobe.preview-theme` ("Preview Theme", `paintpalette` icon), with the same children as the Extensions menu. `initialPlacement: "customization"` means the toolbar does not change on install: open **View > Customize Toolbar** (or right-click the toolbar) and drag either button in. Each opens its full menu. On MarkEdit versions without `addToolbarItem`, the button is skipped and the menu stays under **Extensions**.
 
 ## Tone-driven colors
 
@@ -165,11 +165,11 @@ The plugin writes the resolved value to `.markdown-body[data-pe-tone="dark|light
 - mermaid: MarkEdit-preview renders mermaid v12 with the neo look, and the diagram colors live in a stylesheet inside the SVG that only follows the host appearance. `[data-pe-mermaid-paint]` controls the override, and the rule is **only dark themes are repainted** (`shouldPaintMermaid(tone) => tone === "dark"`). A dark theme on a light host would otherwise get pale lavender diagrams, close to black-on-black. On dark themes the diagram is painted from the theme's own variables (text, page, code panel, accent). Light themes always keep mermaid's own palette, because repainting flattens `classDef` colored nodes and blends the diagram into cream pages. The cost: a light theme on a dark host gets mermaid's dark palette (consistent within the diagram, just not with the page).
 - **Printing dark themes**: under `@media print`, dark-tone themes switch their variables and code tokens to a light set, so they print as dark text on a white page, as markdown.style's dark themes do.
 
-You can check the colors without MarkEdit: run `python3 -m http.server` in the repository root and open `pages/tone-check.html`. It pulls the CSS straight out of `dist/markedit-preview-and-export.js` and renders one panel per theme with a fixed tone; the "switch the host to dark" checkbox changes the stand-in SVG's native mermaid palette, to show dark themes being repainted and light themes not. `pages/theme-pack-harness.html` loads the real highlight.js and mermaid (via jsDelivr); its document has Python/JSON/Bash/diff code blocks, aligned tables, a sequence diagram (autonumber + note), a flowchart with `classDef`, a state diagram, a pie chart, nested quotes, `details`, a relative-path image and footnotes. A browser's system appearance may differ from MarkEdit's, so the harness takes `?host=light|dark` to pin it (switching the hljs stylesheet and mermaid's initial theme) and shows the host appearance at the top. `?theme=<id>` picks the starting theme.
+You can check the colors without MarkEdit: run `python3 -m http.server` in the repository root and open `pages/tone-check.html`. It pulls the CSS straight out of `dist/markedit-wardrobe.js` and renders one panel per theme with a fixed tone; the "switch the host to dark" checkbox changes the stand-in SVG's native mermaid palette, to show dark themes being repainted and light themes not. `pages/theme-pack-harness.html` loads the real highlight.js and mermaid (via jsDelivr); its document has Python/JSON/Bash/diff code blocks, aligned tables, a sequence diagram (autonumber + note), a flowchart with `classDef`, a state diagram, a pie chart, nested quotes, `details`, a relative-path image and footnotes. A browser's system appearance may differ from MarkEdit's, so the harness takes `?host=light|dark` to pin it (switching the hljs stylesheet and mermaid's initial theme) and shows the host appearance at the top. `?theme=<id>` picks the starting theme.
 
 ## Exporting themed HTML / PDF
 
-Menu: **Extensions > Preview and Export > Export Current Theme as HTML…**
+Menu: **Extensions > Wardrobe > Export Current Theme as HTML…**
 
 Export calls MarkEdit-preview's `window.MarkEditGetHtml(true)` for the full HTML, then:
 
@@ -190,7 +190,7 @@ Limits:
 ## settings.json
 
 ```json
-"extension.markeditPreviewAndExport": {
+"extension.markeditWardrobe": {
   "theme": "slate",
   "listFolding": true,
   "stickyTableHeader": true,
@@ -203,9 +203,9 @@ Limits:
 - `listFolding`: hover-only fold triangles on nested lists, in every theme.
 - `stickyTableHeader`: sticky headers on long tables, default `true`; `false` restores GitHub's behavior (tables scroll sideways on their own, the header scrolls away). Restart MarkEdit after changing it.
 - `loadWebFonts`: request the active theme's Google Fonts, default `true`. `false` uses local fallbacks only.
-- `debug`: writes `Documents/debug/preview-and-export-debug.json` with the current theme, tone, font URL and the computed pane and H1 styles, for fine-tuning.
+- `debug`: writes `Documents/debug/wardrobe-debug.json` with the current theme, tone, font URL and the computed pane and H1 styles, for fine-tuning.
 
-> A menu choice overrides `theme` in `settings.json`. To make the settings value apply, delete `.markedit-preview-and-export.json` first.
+> A menu choice overrides `theme` in `settings.json`. To make the settings value apply, delete `.markedit-wardrobe.json` first.
 
 ## Development files
 
@@ -213,11 +213,11 @@ Limits:
 | --- | --- |
 | `../src/theme-pack-main.js` | Plugin behavior: theme list, menus, switching, web fonts, folding, export, persistence, debug |
 | `../src/theme-pack-themes.css` | Shared behavior, tone palettes, the theme engine and all 21 themes, scoped to `[data-pe-theme]` |
-| `../scripts/build-theme-pack.js` | Inlines the CSS into the JS, writes `../dist/markedit-preview-and-export.js` and syntax-checks it |
+| `../scripts/build-theme-pack.js` | Inlines the CSS into the JS, writes `../dist/markedit-wardrobe.js` and syntax-checks it |
 | `../scripts/install-theme-pack.sh` | Builds, installs, updates extensions/settings and migrates an earlier 2.0/2.1 install |
 | `../pages/theme-pack-harness.html` | Browser test page with GitHub base and a mock MarkEdit: theme and fold buttons, plus highlight.js + mermaid (jsDelivr) rendering code, diff, tables, sequence/flow/state/pie diagrams, quotes, an image and footnotes, as close to MarkEdit-preview's real rendering as possible |
 | `../pages/tone-check.html` | One panel per theme with a fixed `data-pe-tone`, to check every theme, code tokens and mermaid tone colors without MarkEdit |
-| `../dist/markedit-preview-and-export.js` | Generated install file (do not edit its CSS directly) |
+| `../dist/markedit-wardrobe.js` | Generated install file (do not edit its CSS directly) |
 
 All CSS is scoped to `.markdown-body[data-pe-theme="..."]` and does not affect the editor or other extensions.
 

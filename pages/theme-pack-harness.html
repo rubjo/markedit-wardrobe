@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Preview and Export — Integration Harness</title>
+<title>Wardrobe — Integration Harness</title>
 <style id="github-base">.markdown-body {
   --base-size-16: 1rem;
   --base-size-24: 1.5rem;
@@ -1206,7 +1206,7 @@
 
 <div class="harness-bar">
   <strong>Integration harness</strong>
-  <span class="harness-note">GitHub base + Preview and Export</span>
+  <span class="harness-note">GitHub base + Wardrobe</span>
   <span class="harness-note" id="host-note"></span>
   <button type="button" id="rerender">Re-render pane</button>
   <button type="button" id="expand-all">Expand all headings</button>
@@ -1355,7 +1355,7 @@ class Cache(dict):
 
   <h3 id="code-json">JSON / Bash</h3>
   <pre><code class="language-json">{
-  "extension.markeditPreviewAndExport": {
+  "extension.markeditWardrobe": {
     "theme": "atlas",
     "listFolding": true,
     "stickyTableHeader": true,
@@ -1521,7 +1521,7 @@ pie showData
 
   const mockMarkEdit = {
     userSettings: {
-      'extension.markeditPreviewAndExport': {
+      'extension.markeditWardrobe': {
         // ?theme=<id> picks the starting theme, exactly like settings.json.
         theme: new URLSearchParams(location.search).get('theme') || 'slate',
         listFolding: true,
@@ -1537,7 +1537,7 @@ pie showData
       return '/tmp';
     },
     async getFileInfo() {
-      return { filePath: '/tmp/markedit-preview-and-export-harness.md' };
+      return { filePath: '/tmp/markedit-wardrobe-harness.md' };
     },
     async getFileContent() {
       return undefined;
@@ -1571,7 +1571,7 @@ pie showData
           });
           group.appendChild(button);
           buttons.push({ button, child });
-          if (menu.title === 'Preview and Export') {
+          if (menu.title === 'Wardrobe') {
             window.__themePackButtons = window.__themePackButtons || {};
             window.__themePackButtons[child.title] = button;
           }
@@ -1601,7 +1601,7 @@ pie showData
 
   window.MarkEdit = mockMarkEdit;
 
-  fetch('../dist/markedit-preview-and-export.js')
+  fetch('../dist/markedit-wardrobe.js')
     .then((response) => response.text())
     .then((source) => {
       const run = new Function('MarkEdit', 'require', source);

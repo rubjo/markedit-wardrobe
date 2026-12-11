@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Build markedit-preview-and-export.js from:
+ * Build markedit-wardrobe.js from:
  *   - src/theme-pack-themes.css (all theme CSS)
  *   - src/theme-pack-main.js (behavior, menu, persistence)
- *   -> dist/markedit-preview-and-export.js
+ *   -> dist/markedit-wardrobe.js
  */
 const fs = require("fs");
 const path = require("path");
@@ -38,7 +38,7 @@ const output = [
   rest.trimStart(),
 ].join("\n");
 
-const target = path.join(root, "dist/markedit-preview-and-export.js");
+const target = path.join(root, "dist/markedit-wardrobe.js");
 fs.mkdirSync(path.dirname(target), { recursive: true });
 fs.writeFileSync(target, output);
 

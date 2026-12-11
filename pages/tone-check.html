@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Preview and Export — tone check</title>
+<title>Wardrobe — tone check</title>
 <style>
   /* GitHub base CSS, as MarkEdit-preview loads it before the theme pack. */
   .markdown-body { font-family: -apple-system, "Segoe UI", sans-serif; padding: 24px; }
@@ -167,7 +167,7 @@ function loadFonts() {
 }
 
 async function main() {
-  const source = await (await fetch("../dist/markedit-preview-and-export.js")).text();
+  const source = await (await fetch("../dist/markedit-wardrobe.js")).text();
   const start = source.indexOf("const CSS = `") + "const CSS = `".length;
   const css = source.slice(start, source.indexOf("`;", start));
   const style = document.createElement("style");
@@ -197,7 +197,7 @@ async function main() {
     grid.append(section);
   }
 
-  document.title = "Preview and Export tone check — ready";
+  document.title = "Wardrobe tone check — ready";
 }
 
 // Mirrors shouldPaintMermaid() in the plugin: only dark themes get the theme's

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MarkEdit Preview and Export — theme CSS
+   MarkEdit Wardrobe — theme CSS
    All rules are scoped to .markdown-body[data-pe-theme="..."], so the
    "Default (no theme)" option, which removes that attribute, hands the preview
    back to MarkEdit-preview's GitHub base untouched.

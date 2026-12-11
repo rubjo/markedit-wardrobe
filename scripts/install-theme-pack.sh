@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-ID="markedit-preview-and-export"
+ID="markedit-wardrobe"
 DOCS="$HOME/Library/Containers/app.cyan.markedit/Data/Documents"
 SCRIPTS="$DOCS/scripts"
 TARGET="$SCRIPTS/$ID.js"
@@ -92,7 +92,7 @@ with open(ext_path, "w") as fh:
 with open(settings_path) as fh:
     settings = json.load(fh)
 
-key = "extension.markeditPreviewAndExport"
+key = "extension.markeditWardrobe"
 defaults = {
     "theme": "slate",
     "listFolding": True,
@@ -138,5 +138,5 @@ echo "Backups: $BACKUP_DIR"
 echo "SHA-256: $HASH"
 echo
 echo "Installed v$VERSION. Quit and relaunch MarkEdit, then:"
-echo "  - choose a theme under Extensions > Preview and Export"
+echo "  - choose a theme under Extensions > Wardrobe"
 echo "  - add the Folding Levels button via View > Customize Toolbar (optional)"

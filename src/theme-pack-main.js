@@ -1,5 +1,5 @@
 /**
- * MarkEdit Preview and Export
+ * MarkEdit Wardrobe
  *
  * One plugin, twenty-one preview themes:
  *   Twenty after the markdown.style collection (Atlas, Meridian, Signal,
@@ -8,14 +8,14 @@
  *   Markdown CSS, after simonlc/Markdown-CSS.
  *
  * Selection
- *   Extensions > Preview and Export > pick a theme.
+ *   Extensions > Wardrobe > pick a theme.
  *   The first entry, "Default (no theme)", removes every pack attribute so the
  *   preview is styled only by MarkEdit-preview's GitHub base and by any other
  *   installed theme extension; folding keeps working in that mode.
- *   The choice is remembered in Documents/.markedit-preview-and-export.json.
+ *   The choice is remembered in Documents/.markedit-wardrobe.json.
  *   settings.json can set the initial theme when that state file is absent:
  *
- *     "extension.markeditPreviewAndExport": {
+ *     "extension.markeditWardrobe": {
  *       "theme": "slate",
  *       "listFolding": true,
  *       "stickyTableHeader": true,
@@ -50,7 +50,7 @@
  *   via View > Customize Toolbar.
  *
  * Export
- *   Extensions > Preview and Export > Export Current Theme as HTML… and Export / Print Current Theme as PDF…
+ *   Extensions > Wardrobe > Export Current Theme as HTML… and Export / Print Current Theme as PDF…
  *   Saves a standalone HTML that embeds the active theme CSS, the preview
  *   HTML and (local) images as data URLs, and links the theme's web fonts.
  *   The file includes print CSS, so opening it in a browser and choosing
@@ -76,8 +76,8 @@
  *
  * Coexistence
  *   Every DOM attribute, CSS variable, element id, settings key, state file and
- *   menu title is namespaced (data-pe-*, --pe-*, extension.markeditPreviewAndExport,
- *   .markedit-preview-and-export.json, "Preview and Export"), so this plugin can
+ *   menu title is namespaced (data-pe-*, --pe-*, extension.markeditWardrobe,
+ *   .markedit-wardrobe.json, "Wardrobe"), so this plugin can
  *   be installed next to fast01's Preview Theme Pack without clashing settings,
  *   menus or state. Both packs restyle and decorate the same preview pane, though,
  *   so enable only one of them at a time.
@@ -87,9 +87,9 @@
  */
 
 const VERSION = "2.3.0";
-const SETTINGS_KEY = "extension.markeditPreviewAndExport";
-const STYLE_ID = "markedit-preview-and-export-style";
-const FONTS_ID = "markedit-preview-and-export-fonts";
+const SETTINGS_KEY = "extension.markeditWardrobe";
+const STYLE_ID = "markedit-wardrobe-style";
+const FONTS_ID = "markedit-wardrobe-fonts";
 const SURFACE_BG_VAR = "--pe-surface-bg";
 const MARKER_CLASS = "pe-decorated-marker";
 const THEME_ATTR = "data-pe-theme";
@@ -98,13 +98,13 @@ const MERMAID_PAINT_ATTR = "data-pe-mermaid-paint";
 const STICKY_ATTR = "data-pe-table-sticky";
 const STICKY_TOP_VAR = "--pe-sticky-top";
 const SURFACE_ATTR = "data-pe-surface";
-const STATE_FILE = ".markedit-preview-and-export.json";
+const STATE_FILE = ".markedit-wardrobe.json";
 const FOLD_MENU_TITLE = "Folding Levels";
 const FOLD_ICON = "chevron.up.chevron.down";
-const TOOLBAR_FOLD_ID = "markedit-preview-and-export.folding-levels";
+const TOOLBAR_FOLD_ID = "markedit-wardrobe.folding-levels";
 const THEME_TOOLBAR_TITLE = "Preview Theme";
 const THEME_ICON = "paintpalette";
-const TOOLBAR_THEME_ID = "markedit-preview-and-export.preview-theme";
+const TOOLBAR_THEME_ID = "markedit-wardrobe.preview-theme";
 const GOOGLE_FONTS_URL = "https://fonts.googleapis.com/css2";
 
 // tone: how bright the theme itself is. The resolved value is written to
@@ -396,7 +396,7 @@ function registerMenu() {
 
   MarkEdit.addMainMenuItem([
     {
-      title: "Preview and Export",
+      title: "Wardrobe",
       children: previewMenuChildren(),
     },
     {
@@ -408,7 +408,7 @@ function registerMenu() {
 }
 
 // Two toolbar buttons: the theme picker (with the export items, so the button
-// matches the Extensions > Preview and Export menu) and the Folding Levels
+// matches the Extensions > Wardrobe menu) and the Folding Levels
 // menu. MarkEdit offers both under Customize Toolbar (initialPlacement
 // "customization"), so the toolbar does not change until the user drags them
 // in. Older MarkEdit versions without addToolbarItem still have both menus
@@ -442,7 +442,7 @@ function registerToolbar() {
     try {
       MarkEdit.addToolbarItem(item);
     } catch (error) {
-      console.error("[Preview and Export] toolbar registration failed: " + item.id, error);
+      console.error("[Wardrobe] toolbar registration failed: " + item.id, error);
     }
   }
 }
@@ -576,7 +576,7 @@ async function exportThemedHtml() {
 
     MarkEdit.showSavePanel({ fileName, string: html });
   } catch (error) {
-    console.error("[Preview and Export] export HTML failed", error);
+    console.error("[Wardrobe] export HTML failed", error);
     showAlert("Export failed", error instanceof Error ? error.message : String(error));
   }
 }
@@ -608,7 +608,7 @@ async function exportThemedPdf() {
       throw new Error("Could not open the print page automatically. It is shown in Finder: open it in a browser, then choose Print > Save as PDF.");
     }
   } catch (error) {
-    console.error("[Preview and Export] export PDF failed", error);
+    console.error("[Wardrobe] export PDF failed", error);
     showAlert("PDF export failed", error instanceof Error ? error.message : String(error));
   }
 }
@@ -767,7 +767,7 @@ function showAlert(title, message) {
   if (typeof MarkEdit.showAlert === "function") {
     MarkEdit.showAlert({ title, message });
   } else {
-    console.error("[Preview and Export] " + title + ": " + message);
+    console.error("[Wardrobe] " + title + ": " + message);
   }
 }
 
@@ -823,7 +823,7 @@ async function writePersistedTheme(theme) {
       overwrites: true,
     });
   } catch (error) {
-    console.error("[Preview and Export] failed to persist theme", error);
+    console.error("[Wardrobe] failed to persist theme", error);
   }
 }
 
@@ -1147,7 +1147,7 @@ function scheduleDecorate(delay) {
   clearTimeout(decorateTimer);
   decorateTimer = setTimeout(() => {
     decorate().catch((error) => {
-      console.error("[Preview and Export]", error);
+      console.error("[Wardrobe]", error);
     });
   }, delay);
 }
@@ -1438,7 +1438,7 @@ function getEditorFoldSnapshot(view) {
       });
     }
   } catch (error) {
-    console.debug("[Preview and Export] source fold scan failed", error);
+    console.debug("[Wardrobe] source fold scan failed", error);
     entries = [];
   }
 
@@ -1659,7 +1659,7 @@ async function writeDebug(pane) {
     const fonts = document.getElementById(FONTS_ID);
 
     const data = {
-      plugin: "markedit-preview-and-export",
+      plugin: "markedit-wardrobe",
       version: VERSION,
       theme: currentTheme,
       tone: currentTheme === NO_THEME ? null : currentTone(),
@@ -1694,13 +1694,13 @@ async function writeDebug(pane) {
       listState: [...listState.entries()],
     };
 
-    const path = base.replace(/\/$/, "") + "/debug/preview-and-export-debug.json";
+    const path = base.replace(/\/$/, "") + "/debug/wardrobe-debug.json";
     await MarkEdit.createFile({
       path,
       string: JSON.stringify(data, null, 2),
       overwrites: true,
     });
   } catch (error) {
-    console.error("[Preview and Export] debug write failed", error);
+    console.error("[Wardrobe] debug write failed", error);
   }
 }
