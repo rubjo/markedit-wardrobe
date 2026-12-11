@@ -86,7 +86,7 @@
  * here. Do not hand-edit CSS in this file or in dist/.
  */
 
-const VERSION = "2.3.0";
+const VERSION = "2.4.0";
 const SETTINGS_KEY = "extension.markeditWardrobe";
 const STYLE_ID = "markedit-wardrobe-style";
 const FONTS_ID = "markedit-wardrobe-fonts";
